@@ -30,4 +30,6 @@ result = model.evaluate([{"prompt": "Say hello.", "target": "Hello!"}])
 model.save("/path/to/new-checkpoint")
 ```
 
-The supported Python API consists of `WeightModel` and `execute_program`. Read the [project documentation](https://github.com/thoriqakbar0/wsm#readme) for CLI usage, execution trust, and optional Modal and Spindle trials. Spindle requires a separate pinned source installation documented in the [trial guide](https://github.com/thoriqakbar0/wsm/blob/main/docs/trials.md).
+The supported Python API consists of `WeightModel`, `Theta`, and `execute_program`. The optional `theta` extra enables offline latent-space editing with a local Theta checkpoint. See the [coding guide](https://github.com/thoriqakbar0/wsm/blob/main/docs/coding.md#edit-weights-in-theta-latent-space) for installation and a complete edit.
+
+Read the [project documentation](https://github.com/thoriqakbar0/wsm#readme) for CLI usage, execution trust, and optional Modal and Spindle trials. Spindle requires a separate pinned source installation documented in the [trial guide](https://github.com/thoriqakbar0/wsm/blob/main/docs/trials.md).

@@ -13,11 +13,13 @@ API_CHECK = '''
 import importlib.util
 import sys
 import wsm
-from wsm import WeightModel, execute_program
-assert set(wsm.__all__) == {'WeightModel', 'execute_program'}
+from wsm import Theta, WeightModel, execute_program
+assert set(wsm.__all__) == {'Theta', 'WeightModel', 'execute_program'}
 assert callable(execute_program)
 assert 'torch' not in sys.modules
 assert 'transformers' not in sys.modules
+assert 'diffusers' not in sys.modules
+assert 'theta' not in sys.modules
 for name in ('core', 'session', 'client', 'harness', 'tinker_backend', 'binary64', 'broker'):
     assert importlib.util.find_spec('wsm.' + name) is None, name
 '''

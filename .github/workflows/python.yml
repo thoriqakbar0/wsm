@@ -53,7 +53,7 @@ jobs:
         include:
           # The Modal launcher must match its Python 3.12 image.
           - python-version: '3.12'
-            extras: editing,trial
+            extras: editing,trial,theta
           - python-version: '3.13'
             extras: editing
           - python-version: '3.14'
@@ -68,8 +68,10 @@ jobs:
       - name: Verify the CPU editing stack is importable
         run: |
           python -c 'import torch, tokenizers, safetensors; from transformers import GPT2LMHeadModel; assert torch.version.cuda is None'
-      - name: Run the full suite with trial dependencies
+      - name: Run the full suite with trial and theta dependencies
         if: matrix.python-version == '3.12'
+        env:
+          WSM_REQUIRE_THETA_TESTS: '1'
         run: python -m unittest discover -s packages/python/tests -q
       - name: Run CPU editing tests
         if: matrix.python-version != '3.12'

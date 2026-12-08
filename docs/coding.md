@@ -78,7 +78,26 @@ A snapshot must contain every required weight. Transformers can recover a missin
 
 Indexed CPU devices such as `cpu:0` resolve to `cpu`. The `meta` device cannot store weights, so `WeightModel.load` raises `unsupported_target` before reading the snapshot. Use `cpu` or an available accelerator.
 
-The supported API consists of `WeightModel` and `execute_program`. The runner records comparisons without automatic candidate selection.
+The supported API consists of `WeightModel`, `Theta`, and `execute_program`. The runner records comparisons without automatic candidate selection.
+
+## Edit weights in Theta latent space
+
+From the repository root, install the optional dependencies with `uv pip install -e 'packages/python[theta]'`. Download a [Theta checkpoint](https://huggingface.co/weightspacelabs/theta-200M) once and point `Theta.load` at the local directory containing `model/` and `preprocessing/`. Encoding and decoding then run offline.
+
+```python
+from wsm import Theta, WeightModel
+
+model = WeightModel.load("/path/to/lm-snapshot", device="cpu")
+theta = Theta.load("/path/to/theta-snapshot", device="cpu")
+encoded = theta.encode(model)
+encoded.latents[0].mul_(0.98)
+theta.decode(encoded, model)
+model.save("/path/to/new-checkpoint")
+```
+
+The checkpoint looks up layer embeddings (LAPE) by tensor name and shape. For missing entries, pass `lape={name: vector, ...}` to `theta.encode()`. The [upstream quickstart](https://github.com/weightspacelabs/theta/blob/main/notebooks/quickstart.ipynb) shows how to generate these vectors. Decoding reuses them and accepts an optional `description` embedding.
+
+Use `theta.decode(encoded)` to preview float32 CPU weights. Pass `model` to update its parameters in place. The target must match the encoded parameter names, shapes, and weight ties. Buffers keep their original values. Reconstruction is lossy, so evaluate the result even when the latent tensors are unedited.
 
 ## Python execution permissions
 

@@ -12,8 +12,8 @@ that supports [checkpoint publication](docs/coding.md).
 ```sh
 uv venv --python 3.12 --seed .venv
 . .venv/bin/activate
-uv pip install -e 'packages/python[editing,trial]' --torch-backend cpu
-OMP_NUM_THREADS=1 TOKENIZERS_PARALLELISM=false bash scripts/verify.sh
+uv pip install -e 'packages/python[editing,theta,trial]' --torch-backend cpu
+WSM_REQUIRE_MODEL_TESTS=1 WSM_REQUIRE_THETA_TESTS=1 OMP_NUM_THREADS=1 TOKENIZERS_PARALLELISM=false bash scripts/verify.sh
 uv build packages/python --wheel
 ```
 
