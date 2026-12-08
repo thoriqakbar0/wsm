@@ -2708,13 +2708,17 @@ requires-dist = [
     { name = "modal", marker = "extra == 'spindle'", specifier = "==1.6.3" },
     { name = "modal", marker = "extra == 'trial'", specifier = "==1.6.3" },
     { name = "safetensors", marker = "extra == 'editing'" },
+    { name = "safetensors", marker = "extra == 'theta'" },
     { name = "tinker", marker = "extra == 'spindle'", specifier = "==0.39.0" },
     { name = "tinker", marker = "extra == 'tinker'", specifier = "==0.39.0" },
     { name = "tinker", marker = "extra == 'trial'", specifier = "==0.39.0" },
     { name = "torch", marker = "extra == 'editing'" },
+    { name = "torch", marker = "extra == 'theta'" },
     { name = "transformers", marker = "extra == 'editing'" },
+    { name = "transformers", marker = "extra == 'theta'" },
+    { name = "wsl-theta", marker = "extra == 'theta'", specifier = ">=1.0.1" },
 ]
-provides-extras = ["tinker", "trial", "spindle", "editing"]
+provides-extras = ["tinker", "trial", "spindle", "editing", "theta"]
 
 [[package]]
 name = "wsm-notebook-examples"
