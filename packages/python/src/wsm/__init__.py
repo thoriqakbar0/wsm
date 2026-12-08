@@ -1,10 +1,13 @@
 """Python tools for editing, evaluating, and saving model weights."""
 
 __version__ = "0.1.0"
-__all__ = ["WeightModel", "execute_program"]
+__all__ = ["Theta", "WeightModel", "execute_program"]
 
 
 def __getattr__(name):
+    if name == "Theta":
+        from .theta import Theta
+        return Theta
     if name == "WeightModel":
         from .editing import WeightModel
         return WeightModel

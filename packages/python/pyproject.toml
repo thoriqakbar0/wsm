@@ -24,6 +24,7 @@ tinker = ["tinker==0.39.0"]
 trial = ["modal==1.6.3", "tinker==0.39.0", "jinja2>=3.1.6"]
 spindle = ["modal==1.6.3", "tinker==0.39.0", "jinja2>=3.1.6"]
 editing = ["torch", "transformers", "safetensors"]
+theta = ["torch", "transformers", "safetensors", "wsl-theta>=1.0.1"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

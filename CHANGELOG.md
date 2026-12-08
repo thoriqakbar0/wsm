@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Edit a model in [Theta](https://weightspacelabs.ai/theta/) latent space with the optional `theta` extra. Decode edited weights into a `WeightModel` for evaluation and verified checkpoint saving. Thanks @thoriqakbar0.
+
 - Reject deferred Python edits with a failure receipt before publishing a checkpoint.
 
 - Accept indexed CPU devices in `WeightModel.load` and reject `meta` before loading weights.

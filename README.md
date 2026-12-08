@@ -141,7 +141,7 @@ The [Jupyter and marimo examples](examples/notebooks/README.md) include uv setup
 
 ## Python API
 
-The supported Python API consists of `WeightModel` and `execute_program`. WSM no longer includes search, sessions, prompt harnesses, or the local Tinker bridge. It does not support existing experiment bundles.
+The supported Python API consists of `WeightModel`, `Theta`, and `execute_program`. Install the optional `theta` extra (`uv pip install -e 'packages/python[theta]'`) to encode a `WeightModel` into a local [Theta](https://weightspacelabs.ai/theta/) snapshot's latent space, edit the latents, and decode them back into float32 weights. WSM no longer includes search, sessions, prompt harnesses, or the local Tinker bridge. It does not support existing experiment bundles.
 
 See the [architecture](docs/architecture.md) and [research limitations](docs/research.md).
 

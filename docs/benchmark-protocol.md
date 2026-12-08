@@ -1,6 +1,6 @@
 # Benchmark protocol reference
 
-`wsm.benchmark.v1` freezes a sequential comparison schedule before execution. The CLI is experimental. The supported top-level Python SDK exports remain `WeightModel` and `execute_program`.
+`wsm.benchmark.v1` freezes a sequential comparison schedule before execution. The CLI is experimental. See the [coding guide](coding.md) for the supported Python API.
 
 ## Ownership and artifacts
 
