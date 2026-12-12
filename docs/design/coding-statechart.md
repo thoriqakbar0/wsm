@@ -1,6 +1,6 @@
 # Python execution and checkpoint publication
 
-The model starts with a ready program, executes it, stages a checkpoint after successful evaluation, reloads and verifies that checkpoint, and publishes it atomically. Failure and interruption before publication leave no published checkpoint. Publication is terminal.
+The runner evaluates the original model, executes the program, and stages a checkpoint. It reloads the staged checkpoint, verifies its tensors, and evaluates it on the same cases before atomic publication. Failure and interruption before publication leave no published checkpoint. Publication is terminal.
 
 ```mermaid
 stateDiagram-v2

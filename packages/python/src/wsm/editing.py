@@ -406,6 +406,9 @@ class WeightModel:
         `on_phase` receives ready, running, staging, verified, published, failure,
         or interrupted.
         """
+        return self._save(destination, on_phase=on_phase)
+
+    def _save(self, destination, *, on_phase=None, run=None, on_reload=None):
         destination = Path(destination).absolute()
         if destination.exists() or destination.is_symlink():
             raise WeightlessError("export_exists", "Destination already exists")
@@ -418,11 +421,12 @@ class WeightModel:
 
         if callable(getattr(self.model, "is_remote_code", None)) and self.model.is_remote_code():
             raise WeightlessError("unsupported_target", "Remote model code is unsupported")
-        life = _Lifecycle(on_phase)
+        # A program run already owns its running phase and failure receipt.
+        life = run if run is not None else _Lifecycle(on_phase)
         staged = None
-        renamed = False
         try:
-            life.advance("running")
+            if run is None:
+                life.advance("running")
             _require_finite(self.model)
             parameters, buffers, ties = _snapshot(self.model)
             life.advance("staging")
@@ -433,6 +437,9 @@ class WeightModel:
             reloaded = WeightModel._load_checkpoint(staged, self.device, _libraries())
             try:
                 _compare(reloaded.model, parameters, buffers, ties)
+                del parameters, buffers
+                if on_reload is not None:
+                    on_reload(reloaded)
             finally:
                 del reloaded
             _fsync_tree(staged)
@@ -442,15 +449,16 @@ class WeightModel:
             if source is not None:
                 source.verify(self._loaded_from)
             _publish(staged, destination)
-            renamed = True
             life.advance("published")
             return {"state": "published", "destination": str(destination)}
         except BaseException as error:
-            if staged is not None and not staged.exists() and destination.is_dir():
-                renamed = True
-            if not renamed and not life.published:
+            # A signal can arrive after rename but before the published notification.
+            # A competing destination leaves our staging directory in place.
+            if life.state == "verified" and not staged.exists() and destination.is_dir():
+                life.published = True
+            if not life.published:
                 _discard(staged)
-                if life.state in ("running", "staging", "verified"):
+                if run is None:
                     try:
                         life.stop("interrupted" if isinstance(error, KeyboardInterrupt) else "failure")
                     except Exception:

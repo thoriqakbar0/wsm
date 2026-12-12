@@ -269,6 +269,85 @@ class ProgramTests(unittest.TestCase):
         self.assertEqual(json.loads(result.stderr.splitlines()[-1])["error"]["type"], "SystemExit")
         self.assertFalse((output / "checkpoint").exists())
 
+    def test_cli_scores_the_saved_checkpoint_without_temporary_hooks(self):
+        result = self._run_cli(
+            "def edit(model):\n"
+            "    def boost_token(module, inputs, output):\n"
+            "        output.logits[..., 3] += 100\n"
+            "    model.model.register_forward_hook(boost_token)\n"
+            "    model.model.train()\n",
+            "run",
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        output = self.root / "run"
+        receipt = json.loads((output / "run.json").read_text())
+        self.assertEqual(json.loads(result.stdout), receipt)
+        self.assertEqual(receipt["state"], "published")
+        reloaded = WeightModel.load(output / "checkpoint").evaluate(CASES)
+        self.assertEqual(receipt["candidate"], reloaded)
+        self.assertEqual(receipt["baseline"], reloaded)
+
+    def test_checkpoint_created_during_edit_is_preserved_and_run_fails(self):
+        output = self.root / "run"
+        checkpoint = output / "checkpoint"
+        program = _write(
+            self.root / "edit.py",
+            "from pathlib import Path\n"
+            "def edit(model):\n"
+            f"    checkpoint = Path({str(checkpoint)!r})\n"
+            "    checkpoint.mkdir()\n"
+            "    (checkpoint / 'keep').write_text('original')\n",
+        )
+        with self.assertRaises(WeightlessError) as caught:
+            execute_program(program, model_path=self.source, output=output, cases=CASES)
+        self.assertEqual(caught.exception.code, "export_exists")
+        self.assertEqual((checkpoint / "keep").read_text(), "original")
+        journal = json.loads((output / "run.json").read_text())
+        self.assertEqual(journal["state"], "failure")
+        self.assertEqual(journal["error"]["message"], str(caught.exception))
+        self.assertEqual(journal["phases"], ["ready", "running", "failure"])
+        self.assertIsNone(journal["candidate"])
+        self.assertIsNone(journal["checkpoint"])
+
+    def test_checkpoint_collision_at_rename_records_failure(self):
+        from wsm._publication import _publish
+
+        def occupy_destination(staged, destination):
+            destination.mkdir()
+            _publish(staged, destination)
+
+        output = self.root / "run"
+        program = _write(self.root / "edit.py", textwrap_edit())
+        with patch("wsm._publication._publish", occupy_destination):
+            with self.assertRaises(WeightlessError) as caught:
+                execute_program(program, model_path=self.source, output=output, cases=CASES)
+        self.assertEqual(caught.exception.code, "export_exists")
+        journal = json.loads((output / "run.json").read_text())
+        self.assertEqual(journal["state"], "failure")
+        self.assertEqual(journal["error"]["message"], str(caught.exception))
+        self.assertEqual(journal["phases"], ["ready", "running", "staging", "verified", "failure"])
+        self.assertIsNotNone(journal["candidate"])
+        self.assertIsNone(journal["checkpoint"])
+        self.assertEqual(list((output / "checkpoint").iterdir()), [])
+        self.assertFalse(list(output.glob(".wsm-stage-*")))
+
+    def test_interrupt_after_checkpoint_rename_keeps_verified_receipt(self):
+        from wsm._publication import _publish
+
+        def publish_then_interrupt(staged, destination):
+            _publish(staged, destination)
+            raise KeyboardInterrupt()
+
+        output = self.root / "run"
+        program = _write(self.root / "edit.py", textwrap_edit())
+        with patch("wsm._publication._publish", publish_then_interrupt):
+            with self.assertRaises(KeyboardInterrupt):
+                execute_program(program, model_path=self.source, output=output, cases=CASES)
+        journal = json.loads((output / "run.json").read_text())
+        self.assertEqual(journal["state"], "verified")
+        self.assertIsNone(journal["error"])
+        self.assertEqual(journal["candidate"], WeightModel.load(output / "checkpoint").evaluate(CASES))
+
     def test_cli_rejects_deferred_edits(self):
         programs = {
             "coroutine": "async def edit(model):\n    raise RuntimeError('edit body ran')\n",
@@ -450,6 +529,28 @@ class ProgramTests(unittest.TestCase):
         self.assertIsNone(journal["candidate"])
         self.assertFalse((output / "checkpoint").exists())
         json.dumps(journal, allow_nan=False)
+
+    def test_nonfinite_checkpoint_loss_discards_staging(self):
+        # The weights are finite, but the product in the output layer overflows.
+        program = _write(
+            self.root / "edit.py",
+            "def edit(model):\n"
+            "    model.weights['transformer.ln_f.weight'].zero_()\n"
+            "    model.weights['transformer.ln_f.bias'].fill_(1e30)\n"
+            "    model.weights['lm_head.weight'][0].fill_(1e30)\n",
+        )
+        output = self.root / "run"
+        with self.assertRaisesRegex(WeightlessError, "Nonfinite target loss") as caught:
+            execute_program(program, model_path=self.source, output=output, cases=CASES)
+        self.assertEqual(caught.exception.code, "nonfinite")
+        journal = json.loads((output / "run.json").read_text())
+        self.assertEqual(journal["state"], "failure")
+        self.assertEqual(journal["phases"], ["ready", "running", "staging", "failure"])
+        self.assertIsNotNone(journal["baseline"])
+        self.assertIsNone(journal["candidate"])
+        self.assertIsNone(journal["checkpoint"])
+        self.assertFalse((output / "checkpoint").exists())
+        self.assertFalse(list(output.glob(".wsm-stage-*")))
 
 
 def textwrap_edit():

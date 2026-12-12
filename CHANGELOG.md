@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Score the reloaded checkpoint before publication in `wsm execute` and `execute_program` so temporary hooks and training mode no longer distort the candidate loss in `run.json`.
+
+- Record a failed run when another directory takes the checkpoint path, leaving that directory untouched.
+
+- Preview a weight edit on the homepage, adjust the scale, and copy the updated Python. The homepage also links directly to the coding agent prompt.
+
 - Edit a model in [Theta](https://weightspacelabs.ai/theta/) latent space with the optional `theta` extra. Decode edited weights into a `WeightModel` for evaluation and verified checkpoint saving. Thanks @thoriqakbar0.
 
 - Reject deferred Python edits with a failure receipt before publishing a checkpoint.

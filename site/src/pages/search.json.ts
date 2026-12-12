@@ -16,9 +16,9 @@ export const GET: APIRoute = async () => {
       title: 'Introduction to Weight Space Mods',
       href: '/',
       text:
-        'WSM is an AI harness for modding model weights. An agent writes Python edits, ' +
-        'evaluates the changed model, and inspects experiment history. WeightModel and ' +
-        'execute_program provide weight access and saved checkpoints. Experimental Tinker ' +
+        'Edit model weights with a coding agent. Preview a tensor edit with the weight scale ' +
+        'slider, copy a Python example or use the agent prompt. WeightModel and execute_program ' +
+        'provide weight access, baseline and candidate scores, and saved checkpoints. Experimental Tinker ' +
         'SDK integration through Modal Spindle trains a separate editing student from ' +
         'Codex teacher actions. Hosted Tinker training has not been verified. Research ' +
         'context includes LoRA, ROME, and task arithmetic.',

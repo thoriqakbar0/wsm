@@ -1,8 +1,8 @@
 """Experimental execution of a trusted Python weight-editing file.
 
 The file defines `edit(model)`. `execute_program` evaluates the unchanged model,
-calls that function, evaluates the same cases again, and publishes a checkpoint
-only after `WeightModel.save` verifies it. The run uses the same lifecycle as
+calls that function, and evaluates the same cases on the reloaded checkpoint
+before publishing it. The run uses the same lifecycle as
 checkpoint publication: ready, running, staging, verified, then published.
 `failure` and `interrupted` are reachable only before publication.
 
@@ -71,11 +71,12 @@ def execute_program(program_path, *, model_path, output, device="cpu", cases=Non
         "error": None,
     }
     life = None
-    checkpoint_published = False
 
     def record(state):
         receipt["state"] = state
         receipt["phases"].append(state)
+        if state == "published":
+            receipt["checkpoint"] = "checkpoint"
         _write_json(journal, receipt)
 
     try:
@@ -95,28 +96,14 @@ def execute_program(program_path, *, model_path, output, device="cpu", cases=Non
                 receipt["stdout"] = _stream(stdout_path, "stdout.txt")
             if stderr_path.is_file():
                 receipt["stderr"] = _stream(stderr_path, "stderr.txt")
-        receipt["candidate"] = model.evaluate(normalized)
-        _write_json(journal, receipt)
-        checkpoint = output / "checkpoint"
 
-        def on_save(state):
-            if state == "staging" and life.state == "running":
-                life.advance("staging")
-            elif state == "verified" and life.state == "staging":
-                life.advance("verified")
+        def evaluate_candidate(reloaded):
+            receipt["candidate"] = reloaded.evaluate(normalized)
 
-        try:
-            model.save(checkpoint, on_phase=on_save)
-        except BaseException:
-            if checkpoint.is_dir() and not checkpoint.is_symlink():
-                checkpoint_published = True
-            raise
-        checkpoint_published = True
-        receipt["checkpoint"] = "checkpoint"
-        life.advance("published")
+        model._save(output / "checkpoint", run=life, on_reload=evaluate_candidate)
         return copy.deepcopy(receipt)
     except BaseException as error:
-        if checkpoint_published or (life is not None and life.published):
+        if life is not None and life.published:
             raise
         if life is None:
             if output.is_dir() and not any(output.iterdir()):

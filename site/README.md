@@ -39,6 +39,8 @@ The default palette is graphite `#101512`, panel `#141b17`, phosphor `#91e6aa`, 
 
 The landing page follows the SDK contract: evaluate the unchanged model, edit named tensors, evaluate on the same cases, and explicitly export a checkpoint. The runner records comparisons without automatically choosing a winner. The public brand changes neither the `wsm` import nor the CLI command.
 
+The homepage preview scales one sample value in the browser. The slider updates the highlighted tile, the calculation, and the Python that visitors copy. It never loads a model. The decorative texture stays static on small screens and when visitors prefer reduced motion, so those views can skip the React runtime. The coding agent prompt comes from the repository README at build time.
+
 ## Production deployment
 
 The static site is served by the `wsm-site` Cloudflare Worker at <https://wsm.ta-0.com>. `cloudflare.config.ts` owns the custom domain and static HTML/404 behavior. Cloudflare provisions DNS and TLS for the domain. No server code or Astro adapter is deployed.
