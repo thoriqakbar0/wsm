@@ -1,219 +1,117 @@
 ---
-import DocsLayout from '../layouts/DocsLayout.astro';
-import { Twist } from '../components/textures/twist';
 import { Code } from 'astro:components';
+import readme from '../../../README.md?raw';
+import EditPreview from '../components/EditPreview.astro';
+import Icon from '../components/Icon.astro';
+import WeightStack from '../components/WeightStack.astro';
+import DocsLayout from '../layouts/DocsLayout.astro';
+
 const codeThemes = { light: 'github-light', dark: 'github-dark' } as const;
-const agentPrompt = `Use WSM in this repository to run a bounded weight-editing experiment.
-
-Model snapshot: <absolute path to local Hugging Face snapshot with tokenizer files>
-Public cases: <path to JSON prompt/target cases>
-Goal: <the behavior to investigate>
-Device: <cpu or cuda>
-Output directory: <new, unused path whose parent exists>
-Maximum candidate edits: <number>
-
-Read README.md and docs/coding.md before acting. Check the Python environment
-and install the documented editing dependencies if needed. Confirm the model
-and cases exist. Inspect tensor names and shapes before choosing an edit.
-
-Write a small, reviewable Python file defining edit(model). Explain the edit
-and review its code before execution. Run it with wsm execute, using the model,
-cases, device, and a fresh output directory for each candidate. Start each
-candidate from the original snapshot and leave that snapshot unchanged.
-Do not download models, call cloud services, or start training.
-
-Inspect each run.json for execution state and baseline/candidate evaluations.
-Report failures as failures. Compare public target-token negative log likelihood
-and report regressions. Do not claim that lower loss proves better generated
-responses or general model quality. Keep any private grading data outside the
-editing agent's process and context.
-
-Respect the candidate limit. Do not overwrite existing outputs or automatically
-promote a candidate. Report the edit files, commands, receipts, checkpoint paths,
-results, and limitations so I can reproduce the experiment. If a prerequisite
-is missing, report the blocker instead of inventing a successful result.`;
-const weights = [
-  '0.240',
-  '−0.180',
-  '0.070',
-  '0.510',
-  '0.304',
-  '1.000',
-  '−0.420',
-  '0.160',
-  '0.630',
-];
+const agentPrompt = readme
+  .split(/^## /m)
+  .find((section) => section.startsWith('Use WSM with a coding agent'))
+  ?.match(/^```text\r?\n([\s\S]*?)\r?\n```/m)?.[1];
+if (!agentPrompt) throw new Error('Missing coding agent prompt in README.md');
+const description =
+  'Edit local model weights with Python or a coding agent. WSM compares the original and edited models on the same prompts and saves a standalone checkpoint.';
 ---
 
 <DocsLayout
   title="Weight Space Mods"
-  description="Give your coding agent a Python SDK to inspect weights, try edits, and evaluate the results. Save checkpoints as you go."
+  description={description}
   headings={[
     { depth: 2, slug: 'why-wsm', text: 'Why WSM' },
     {
       depth: 2,
       slug: 'weight-space-programming',
-      text: 'What is weight space programming?',
+      text: 'Weight space programming',
     },
-    { depth: 2, slug: 'how-we-do-it', text: 'How WSM works' },
-    { depth: 2, slug: 'why-this-design', text: 'Why this design?' },
-    { depth: 2, slug: 'whats-done', text: "What's done?" },
+    { depth: 2, slug: 'how-we-do-it', text: 'Edit with Python' },
+    { depth: 2, slug: 'use-with-a-coding-agent', text: 'Use a coding agent' },
+    { depth: 2, slug: 'why-this-design', text: 'Read the results' },
+    { depth: 2, slug: 'whats-done', text: 'What’s been verified' },
   ]}
   source="site/src/pages/index.astro"
 >
   <article class="prose landing">
     <section class="landing-hero" aria-labelledby="hero-title">
-      <div class="identity-line">
-        <img src="/brand-mark.svg" width="32" height="32" alt="" />
-        <span>Weight Space Mods</span>
-      </div>
+      <p class="identity-line">Weight Space Mods</p>
       <h1 id="hero-title">
-        Let your coding agent
-        <br />
-        edit model weights.
+        Edit model weights
+        <br /> with a coding agent.
       </h1>
       <p class="lead">
-        Give your agent a Python SDK to inspect weights, try edits, and evaluate
-        the results. Save checkpoints as you go.
+        WSM is a Python SDK for local models. Compare scores before and after
+        each edit, then save the result as a standalone checkpoint.
       </p>
       <div class="landing-actions">
         <a class="button primary" href="/docs/quickstart/">
-          Run your first edit
+          Run your first edit <Icon name="arrow" size={16} />
         </a>
-        <a href="#why-wsm">Why WSM</a>
+        <a href="#use-with-a-coding-agent">
+          <Icon name="code" size={16} /> Agent prompt
+        </a>
       </div>
-      <p class="runtime-note">
-        Python ≥ 3.12 <span>/</span> PyTorch tensors <span>/</span>{' '}
-        <a href="https://pypi.org/project/wsm/0.1.0/">wsm 0.1.0 on PyPI</a>
-      </p>
-      <div class="hero-texture" aria-hidden="true">
-        <Twist
-          client:load
-          tokens={{
-            '--texture-ink': 'var(--accent)',
-            '--texture-field': 'var(--sidebar)',
-          }}
-        />
+      <div class="hero-art">
+        <WeightStack />
       </div>
     </section>
 
-    <section id="why-wsm" aria-labelledby="why-title" class="narrative-section">
-      <h2 id="why-title">Why WSM</h2>
+    <EditPreview />
+
+    <section aria-labelledby="why-wsm">
+      <h2 id="why-wsm">Why WSM</h2>
       <p>
-        WSM gives AI agents a way to experiment with a model's weights and use
-        the results to choose their next edit. Its experimental agent loop runs
-        Python edits, returns evaluation results, and keeps checkpoints and
-        history for the next turn.
-        You can also use the Python SDK directly.
+        Suppose an edit makes your model more likely to say “Hello!” after a
+        greeting. What happens to its French translations? WSM lets you check
+        both sets of examples after every edit.
       </p>
       <p>
-        What happens if you scale a tensor slice or restrict an update to one
-        layer? WSM lets you inspect the weights, run the edit, and compare the
-        changed model against an unchanged baseline.
+        Write the edit yourself or ask a coding agent to try one. Save the
+        function above as <code>edit.py</code> and run it with{' '}
+        <a href="/docs/coding/">
+          <code>wsm execute</code>
+        </a>
+        . Each successful run keeps the checkpoint and a <code>run.json</code>{' '}
+        receipt together.
       </p>
       <p>
-        You can already manipulate model parameters with PyTorch. WSM builds on
-        that ability with evaluation comparisons and checkpoint records. A
-        developer or coding agent supplies a Python editing file. The standalone
-        runner loads the model, measures the baseline, executes the program,
-        measures the candidate, and writes a checkpoint with a record of what
-        happened.
-      </p>
-      <p>
-        WSM runs and records these experiments. Finding edits that improve model
-        behavior remains a research problem.
-      </p>
-      <h3>Current direction</h3>
-      <p>
-        WSM's goal is to make weight-space editing easier for others to use.
-        The first priority is a reproducible edit-and-evaluate workflow, so
-        others can rerun an experiment and inspect how an edit affected the model.
-      </p>
-      <p>
-        The SDK already supports evaluation before and after an edit and
-        checkpoint export. The experimental{' '}
-        <a href="/docs/benchmark/">benchmark workflow</a> adds frozen inputs,
-        retained grades, and offline reports. These are the foundation for the
-        current work, not evidence of reliable model improvement.
-      </p>
-      <p>
-        Easier checkpoint comparison and recovery are planned next. Existing
-        baseline comparisons and saved checkpoints provide building blocks.
-        A workflow for comparing saved checkpoints and recovering from an
-        unwanted edit remains planned work.
+        For repeated trials, the{' '}
+        <a href="/docs/benchmark/">benchmark workflow</a> fixes the inputs,
+        keeps each grade, and lets you compare runs offline. Comparing arbitrary
+        checkpoints and undoing edits are still planned.
       </p>
     </section>
 
-    <section
-      id="weight-space-programming"
-      aria-labelledby="concept-title"
-      class="narrative-section"
-    >
-      <h2 id="concept-title">What is weight space programming?</h2>
+    <section aria-labelledby="weight-space-programming">
+      <h2 id="weight-space-programming">What is weight space programming?</h2>
       <p>
-        An AI model stores what it learned as numbers called weights. Weight
-        space programming means writing code that changes those numbers, then
-        testing what changed in the model's behavior.
+        A model stores what it learned in numbers called weights. Weight space
+        programming means writing code to change those numbers directly and
+        testing how the model responds.
       </p>
       <p>
-        With WSM, you can use Python to select a group of weights and modify
-        them. For example, you can multiply a small group by 0.95, compare
-        evaluations before and after the edit, and save the changed model.
+        At the default scale, multiplying by <code>0.95</code> moves the first
+        16 values of a normalization tensor 5% closer to zero. Even this small
+        edit can change answers on unrelated prompts. Keep a set of examples
+        that test what you want to preserve.
       </p>
       <p>
-        Changing weights does not automatically make a model better. Individual
-        weights do not neatly represent concepts such as a fact or a skill, so
-        even a small edit can affect many outputs. Testing helps you find out
-        whether the change helped or caused regressions.
-      </p>
-      <h3>How this relates to existing work</h3>
-      <p>
-        Fine-tuning also changes weights, usually through repeated optimization
-        steps. An explicit editing program and a training procedure are
-        therefore related ways to produce new parameters. WSM's current model
-        interface exposes detached tensor views and evaluation, rather than a
-        differentiable training interface. It does not replace a training
-        framework.
-      </p>
-      <p>
-        <a href="https://arxiv.org/abs/2106.09685">LoRA</a> learns low-rank
-        updates while freezing the pretrained weights.{' '}
-        <a href="https://arxiv.org/abs/2202.05262">ROME</a> investigates
-        targeted changes to factual associations through rank-one parameter
-        updates. <a href="https://arxiv.org/abs/2212.04089">Task arithmetic</a>{' '}
-        constructs weight differences between a pretrained model and its
-        fine-tuned descendants, then studies operations on those differences.
-      </p>
-      <p>
-        These approaches motivate concrete questions about how parameter changes
-        affect behavior. They have different assumptions, objectives, and
-        evidence. WSM does not currently ship implementations of those methods,
-        and access to tensors does not reproduce their results.
-      </p>
-      <p>
-        Prompting and retrieval remain useful when you need to supply
-        instructions or current information. A persistent weight edit changes
-        the model artifact itself. Choosing that route means accepting the
-        responsibility to measure regressions and preserve the original model
-        for comparison.
+        Fine-tuning learns updates over training steps. WSM exposes detached
+        PyTorch tensors so your program can specify the update directly. For
+        related approaches, see{' '}
+        <a href="https://arxiv.org/abs/2106.09685">LoRA</a>,{' '}
+        <a href="https://arxiv.org/abs/2202.05262">ROME</a>, and{' '}
+        <a href="https://arxiv.org/abs/2212.04089">task arithmetic</a>. WSM
+        doesn’t include implementations of those methods.
       </p>
     </section>
 
-    <section
-      id="how-we-do-it"
-      aria-labelledby="how-title"
-      class="narrative-section"
-    >
-      <h2 id="how-title">How WSM works</h2>
+    <section aria-labelledby="how-we-do-it">
+      <h2 id="how-we-do-it">Edit with Python</h2>
       <p>
-        Start with a local model snapshot and a hypothesis about a parameter
-        transformation. The example below scales the first 16 elements of a
-        normalization tensor by 0.95. It demonstrates the editing workflow
-        without claiming to improve the model.
-      </p>
-      <p>
-        Install the published package with its model dependencies in a Python
-        3.12 or later environment.
+        Install <a href="https://pypi.org/project/wsm/0.1.0/">wsm 0.1.0</a> with
+        its model dependencies. Use Python 3.12 or later.
       </p>
       <Code
         themes={codeThemes}
@@ -222,26 +120,14 @@ const weights = [
 uv pip install 'wsm[editing]==0.1.0'`}
         lang="bash"
       />
-      <h3>Load, evaluate, modify, evaluate</h3>
       <p>
-        <code>WeightModel.load</code> loads a local snapshot without downloading
-        model files or executing custom model repository Python.{' '}
-        <code>model.weights</code> exposes named tensors. Slicing and in-place
-        arithmetic operate on live model storage, so the next evaluation sees
-        the modified values.
+        Choose a local snapshot with its tokenizer files and a new checkpoint
+        path. Check <code>model.weights</code> for the names and shapes your
+        model uses. This example assumes it has <code>model.norm.weight</code>.
       </p>
-      <p>
-        Use a local snapshot with its tokenizer files and an unused output path
-        whose parent directory exists.
-      </p>
-      <div class="terminal">
-        <div class="terminal-bar">
-          <span>experiment.py</span>
-          <span>Python SDK</span>
-        </div>
-        <Code
-          themes={codeThemes}
-          code={`from wsm import WeightModel
+      <Code
+        themes={codeThemes}
+        code={`from wsm import WeightModel
 
 model = WeightModel.load("/path/to/snapshot", device="cpu")
 cases = [{"prompt": "Say hello.", "target": "Hello!"}]
@@ -252,431 +138,282 @@ after = model.evaluate(cases)
 
 print({"baseline": before, "candidate": after})
 model.save("/path/to/new-checkpoint")`}
-          lang="python"
-        />
-      </div>
+        lang="python"
+      />
       <p>
-        The tensor name depends on the model architecture. Inspect your model's
-        names and shapes before applying an edit. Tied parameter
-        names can share storage, so changing one view can change another name's
-        values too.
+        The edit changes live tensor storage. Tied weights can share that
+        storage under several names. The source snapshot stays on disk, and{' '}
+        <code>model.save</code> writes the edited model to a separate directory.
+        Check the{' '}
+        <a href="/docs/coding/#checkpoint-requirements">
+          filesystem requirements
+        </a>{' '}
+        before saving.
       </p>
-      <figure class="tensor-art">
-        <div class="tensor-heading">
-          <code>W′ = 0.95 × W</code>
-          <span>Illustrative tensor slice</span>
-        </div>
-        <div class="tensor-scene">
-          <div class="tensor-copy">
-            <span class="tensor-wordmark">[wsm_]</span>
-            <p>
-              Named tensors.
-              <br />
-              Explicit operations.
-            </p>
-            <code>0.320 × 0.95 = 0.304</code>
-          </div>
-          <div class="tensor-grid" aria-hidden="true">
-            {weights.map((weight, index) => (
-              <span
-                class:list={['tensor-cell', { 'tensor-selected': index === 4 }]}
-              >
-                {weight}
-              </span>
-            ))}
-          </div>
-        </div>
-        <figcaption>
-          The highlighted value illustrates the arithmetic on one element. The
-          code scales up to 16 elements of <code>model.norm.weight</code>. These
-          values are not an experimental result.
-        </figcaption>
-      </figure>
-      <h3 id="use-with-a-coding-agent">Use WSM with a coding agent</h3>
+    </section>
+
+    <section aria-labelledby="use-with-a-coding-agent">
+      <h2 id="use-with-a-coding-agent">Use a coding agent</h2>
       <p>
-        Copy this prompt into a coding agent with terminal access to a WSM
-        source checkout. Replace the placeholders first. Use a local model
-        snapshot and public evaluation cases you are allowed to share with the
-        agent.
+        Copy this prompt into an agent with terminal access to a WSM checkout.
+        Fill in the paths, goal, and edit limit. Share only the public cases you
+        want the agent to see.
       </p>
       <div class="code-sample">
-        <Code code={agentPrompt} lang="text" themes={codeThemes} />
+        <pre
+          data-language="Agent prompt"
+          tabindex="0"
+        ><code>{agentPrompt}</code></pre>
       </div>
       <p>
-        The agent writes Python and runs <code>wsm execute</code>. WSM loads the
-        model, evaluates the edit, and saves a checkpoint. The local runner uses
-        your process permissions, so use trusted code. See the
-        <a href="/docs/coding/">Python editing and CLI guide</a>.
-      </p>
-      <h3>Interpret the result before keeping it</h3>
-      <p>
-        Evaluation measures target-token negative log likelihood. WSM calculates
-        a mean for each case, then an unweighted mean across cases. It does not
-        generate a response or apply a chat template. A loss difference answers
-        a question about these target tokens under this evaluation procedure.
-      </p>
-      <p>
-        The runner records that difference without automatically accepting or
-        rejecting the candidate. Keep development cases separate from held-out
-        checks. Test behavior beyond the examples used to design the edit,
-        including unrelated tasks you want to preserve. The SDK's public cases
-        are visible to the editing program; independent private grading requires
-        a separate process.
-      </p>
-      <p>
-        For exact API behavior and execution details, read the{' '}
-        <a href="/docs/coding/">Python editing guide</a>.
+        Review the agent’s Python before running it. <code>wsm execute</code>{' '}
+        runs trusted code with your process permissions, including access to
+        your files. The <a href="/docs/coding/">Python editing guide</a> covers
+        the runner and its options.
       </p>
     </section>
 
-    <section
-      id="why-this-design"
-      aria-labelledby="design-title"
-      class="narrative-section"
-    >
-      <h2 id="design-title">Why this design?</h2>
-      <h3>Python expresses the transformation directly</h3>
+    <section aria-labelledby="why-this-design">
+      <h2 id="why-this-design">Read the results</h2>
       <p>
-        An edit can use familiar control flow, tensor indexing, and arithmetic.
-        WSM requires no separate editing language. A coding agent can write
-        the same <code>edit(model)</code> file a developer would write, without
-        the SDK importing an agent framework. This keeps the program inspectable
-        and the execution interface independent of who authored it.
+        When you give <code>wsm execute</code> evaluation cases, the receipt
+        includes two scores and the path to the saved model.
+      </p>
+      <dl class="results">
+        <div>
+          <dt>Baseline</dt>
+          <dd>The original model’s loss on your prompt and target pairs.</dd>
+        </div>
+        <div>
+          <dt>Candidate</dt>
+          <dd>
+            The edited model’s loss on the same pairs. Lower loss means the
+            target tokens became more likely on average.
+          </dd>
+        </div>
+        <div>
+          <dt>Checkpoint</dt>
+          <dd>
+            The exported weights and tokenizer. WSM reloads the saved model and
+            checks its tensors before publishing to a new directory.
+          </dd>
+        </div>
+      </dl>
+      <p>
+        Evaluation averages target-token negative log likelihood per case and
+        gives each case equal weight. It skips text generation and chat
+        templates. A lower score on the public cases can hide regressions
+        elsewhere. Check generated answers on new prompts and run private
+        grading in a separate process.
       </p>
       <p>
-        Python files run with the invoking process's privileges. The standalone
-        runner does not sandbox filesystem access, imports, or other Python
-        behavior. The experimental trial system has a separate isolation
-        mechanism; it is not a property of ordinary SDK execution.
-      </p>
-      <h3>Execution and acceptance answer different questions</h3>
-      <p>
-        The runner can determine whether a program executed and whether its
-        checkpoint was published. It cannot infer whether your chosen evaluation
-        covers the behavior you care about. A lower development loss alone does
-        not establish that the model improved on other tasks.
-      </p>
-      <p>
-        For the same reason, a receipt is a record of an execution, not
-        authenticated proof that the program was harmless or the evaluation
-        scientifically sufficient. More capable search can overfit an exposed
-        metric. Independent grading, regression tasks, and an explicit
-        acceptance policy belong in the surrounding experiment.
-      </p>
-      <h3>The output must survive outside the experiment</h3>
-      <p>
-        An edit is useful to other tools only if they can load the result.
-        Saving writes model weights and tokenizer files, checks finite tensors,
-        reloads the staged checkpoint, and compares its tensors before
-        publication. The destination is published atomically without overwriting
-        an existing checkpoint, on filesystems that support exclusive atomic
-        rename.
-      </p>
-      <p>
-        Those checks protect the artifact's integrity. They do not certify its
-        model quality. A correctly saved checkpoint can still be a worse model.
-        Read more about these checks in the{' '}
-        <a href="/docs/architecture/">architecture documentation</a>.
+        See <a href="/docs/architecture/">how WSM verifies checkpoints</a>.
       </p>
     </section>
 
-    <section
-      id="whats-done"
-      aria-labelledby="done-title"
-      class="narrative-section"
-    >
-      <h2 id="done-title">What's done?</h2>
+    <section aria-labelledby="whats-done">
+      <h2 id="whats-done">What’s been verified</h2>
       <p>
-        The following implementation and experiment records describe what WSM
-        can do and what remains unproven.
-      </p>
-      <h3>A published SDK and a shared execution path</h3>
-      <p>
-        <a href="https://pypi.org/project/wsm/0.1.0/">
-          Version 0.1.0 is available on PyPI
-        </a>
-        , with a{' '}
+        The{' '}
         <a href="https://github.com/thoriqakbar0/wsm/releases/tag/v0.1.0">
-          matching GitHub release
-        </a>
-        . That release exports <code>WeightModel</code> and{' '}
-        <code>execute_program</code>. You can load, edit, evaluate, and save
-        without adopting an agent framework.
-      </p>
-      <h3>Tests for edits and checkpoint publication</h3>
-      <p>
-        The repository's model tests build tiny local models and exercise live
-        tensor changes, evaluation, and checkpoint reloads. Failure cases cover
-        non-finite weights, existing destinations, interruptions, and execution
-        errors. The{' '}
-        <a href="https://github.com/thoriqakbar0/wsm/blob/main/docs/verification.md">
-          repository verification record
+          published SDK
         </a>{' '}
-        distinguishes completed runs from tests that require optional
-        dependencies. These checks establish implementation behavior, not
-        general model improvement.
+        includes <code>WeightModel</code> and <code>execute_program</code>. The{' '}
+        <a href="https://github.com/thoriqakbar0/wsm/blob/main/docs/verification.md">
+          test record
+        </a>{' '}
+        covers tensor edits, scoring, checkpoint reloads, and failures such as
+        nonfinite weights or an existing destination.
       </p>
-      <h3>A GPU edit and an independent reload path</h3>
       <p>
-        The documented{' '}
+        The{' '}
         <a href="/docs/coding/#reproduce-the-modal-proof">
           Modal demonstration
         </a>{' '}
-        checks a deterministic edit on a pinned SmolLM2 snapshot, then checks
-        the exported model in a separate CPU environment without the original
-        snapshot or model cache. It examines intended tensor changes, unchanged
-        tensors, and evaluation parity after reload. This tests the
-        edit-and-export mechanism.
-      </p>
-      <h3>An experimental editing-agent training workflow</h3>
-      <p>
-        WSM's experimental training integration uses the Tinker API to train the
-        agent that writes weight edits. The target model is separate. WSM
-        changes its weights by running the agent's Python code. Tinker is
-        optional for the Python SDK.
+        edited SmolLM2 on a GPU and reloaded the checkpoint on a separate CPU
+        machine without access to the original snapshot. It checked which
+        tensors changed and whether the scores survived the reload.
       </p>
       <p>
-        The recorded demonstration used a Codex teacher to write edits, then
-        trained a separate open-weight student on the teacher's recorded actions
-        through Modal Spindle using the Tinker SDK. It confirmed one training
-        update, but did not demonstrate better student editing ability. Hosted
-        Tinker support exists in code, but a hosted training update has not been
-        verified. Read the <a href="/docs/trials/">experimental trial guide</a>
-        for setup and the distinction between the teacher, student, and target.
+        In an <a href="/docs/trials/">experimental agent trial</a>, a student
+        trained on edits written by a Codex teacher completed one update through
+        Modal Spindle using the Tinker SDK. Whether the student became better at
+        editing remains open. Hosted Tinker training is still unverified.
       </p>
       <p>
-        These results apply to the recorded code and runtime. They do not
-        establish reliable autonomous model improvement. Finding useful edits,
-        generalizing beyond the evaluated tasks, and repeating gains across
-        models remain open research questions.
-      </p>
-      <p>
-        Start with the <a href="/docs/quickstart/">quickstart</a> to run an
-        edit, or read the <a href="/docs/research/">research limitations</a>{' '}
-        before designing an experiment around the results.
+        Read the <a href="/docs/research/">research limitations</a> before
+        drawing conclusions about how well an edit generalizes.
       </p>
     </section>
   </article>
 </DocsLayout>
 
 <style>
+  .landing {
+    container-type: inline-size;
+    font-size: 0.95rem;
+    line-height: 1.8;
+  }
   .landing-hero {
-    padding: 6px 0 26px;
+    display: grid;
+    grid-template-columns: minmax(0, 65fr) minmax(0, 35fr);
+    padding: 7px 0 36px;
   }
-  .hero-texture {
-    position: relative;
-    height: clamp(240px, 40vw, 400px);
-    width: 100%;
-    margin-top: 28px;
-    border: 1px solid var(--line);
-    border-radius: 5px;
-    overflow: hidden;
+  .hero-art {
+    grid-column: 2;
+    grid-row: 1 / 5;
+    align-self: center;
+    margin-inline-end: -4%;
   }
-  .identity-line {
-    display: flex;
-    align-items: center;
-    gap: 12px;
+  .landing .identity-line {
+    margin: 0 0 18px;
+    font: 600 0.84rem/1.5 var(--terminal-font);
     color: var(--accent);
-    font: 600 0.82rem var(--terminal-font);
-    margin-bottom: 27px;
   }
   .landing-hero h1 {
-    font-size: clamp(2.2rem, 4.5vw, 3.65rem);
-    line-height: 1.12;
-    letter-spacing: -0.06em;
-    margin-bottom: 24px;
-    font-weight: 550;
+    margin: 0 0 18px;
+    font-size: clamp(2rem, 5.8cqi, 3.25rem);
+    line-height: 1.13;
+    font-weight: 650;
+    letter-spacing: -0.055em;
   }
   .landing-hero .lead {
-    font-size: 0.98rem;
-    line-height: 1.85;
-    max-width: 39rem;
+    max-width: 48ch;
+    margin: 0 0 23px;
+    font-size: 1rem;
+    line-height: 1.7;
   }
   .landing-actions {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 12px 26px;
-    font: 500 0.8rem var(--terminal-font);
+    gap: 6px 23px;
+    font: 500 0.8125rem/1.45 var(--terminal-font);
+  }
+  .landing-actions .button {
+    gap: 12px;
+    padding: 12px 18px;
+    border-radius: 5px;
+    font: inherit;
+    font-weight: 600;
   }
   .landing-actions > a:not(.button) {
     min-height: 44px;
     display: inline-flex;
+    gap: 8px;
     align-items: center;
     text-decoration: none;
   }
-  .landing-actions .button {
-    padding-inline: 22px;
-    font: inherit;
+  .landing-actions .button:hover {
+    background: color-mix(in srgb, var(--accent) 89%, var(--text));
   }
-  .landing .runtime-note {
-    font: 0.7rem/1.8 var(--terminal-font);
-    margin: 23px 0 0;
-    color: var(--muted);
+  .landing-actions > a:not(.button):hover {
+    text-decoration: underline;
   }
-  .runtime-note span {
-    padding-inline: 7px;
-    color: var(--field-border);
-  }
-  .terminal {
-    border: 1px solid var(--field-border);
-    border-radius: 5px;
-    overflow: hidden;
-    margin: 0 0 24px;
-  }
-  .terminal-bar,
-  .terminal-bottom {
-    display: flex;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 11px 17px;
-    background: var(--sidebar);
-    font: 0.7rem/1.6 var(--terminal-font);
-    color: var(--muted);
-  }
-  .terminal-bar {
-    border-bottom: 1px solid var(--line);
-  }
-  .terminal-bar > span:first-child {
-    color: var(--accent);
-  }
-  .terminal-bottom {
+  .landing section:not(.landing-hero) {
+    margin-top: 40px;
+    padding-top: 32px;
     border-top: 1px solid var(--line);
-    flex-wrap: wrap;
   }
-  .terminal :global(pre),
-  .terminal :global(.code-block) {
-    border: 0;
-    border-radius: 0;
-    margin: 0;
-  }
-  .tensor-art {
-    margin: 0 0 38px;
-    background: var(--diagram);
-    border: 1px solid var(--line);
-    border-radius: 5px;
-    overflow: hidden;
-  }
-  .tensor-heading {
-    display: flex;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 10px;
-    padding: 17px 22px 0;
-    font: 0.7rem/1.6 var(--terminal-font);
-    color: var(--muted);
-  }
-  .tensor-heading code {
-    color: var(--accent);
-    background: none;
-    padding: 0;
-    border: 0;
-  }
-  .tensor-scene {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 22px;
-    align-items: center;
-    padding: 27px 24px;
-  }
-  .tensor-wordmark {
-    font: 500 clamp(1.6rem, 3.2vw, 2.8rem)/1 var(--terminal-font);
-    letter-spacing: -0.08em;
-    color: var(--accent);
-  }
-  .tensor-copy p {
-    font-size: 0.78rem;
-    line-height: 1.7;
-    margin: 15px 0 10px;
-  }
-  .tensor-copy > code {
-    font-size: 0.65rem;
-    border: 0;
-    padding: 0;
-    background: none;
-  }
-  .tensor-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 5px;
-    border-inline: 2px solid var(--accent);
-    padding: 8px;
-  }
-  .tensor-cell {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding-block: 15px;
-    color: var(--muted);
-    font: 0.76rem var(--terminal-font);
-  }
-  .tensor-selected {
-    background: var(--accent);
-    color: var(--surface);
-  }
-  .tensor-art figcaption {
-    border-top: 1px solid var(--line);
-    padding: 13px 22px;
-    color: var(--muted);
-    font-size: 0.7rem;
-    line-height: 1.8;
-  }
-  .artifacts {
-    margin: 24px 0 38px;
-  }
-  .artifacts > div {
-    padding-block: 14px;
-    border-bottom: 1px solid var(--line);
-  }
-  .artifacts dt {
-    margin-bottom: 5px;
-    font-size: 0.8rem;
-  }
-  .artifacts dd {
-    margin: 0;
-    color: var(--muted);
-    font-size: 0.8rem;
-  }
-  .narrative-section {
-    margin-top: 48px;
-    padding-top: 26px;
-    border-top: 1px solid var(--line);
-    scroll-margin-top: 100px;
-  }
-  .narrative-section > h2 {
+  .landing h2 {
     margin-top: 0;
-    font-size: 1.45rem;
+    font-size: clamp(1.25rem, 3cqi, 1.55rem);
+    scroll-margin-top: 0;
+    text-wrap: pretty;
+    letter-spacing: -0.045em;
   }
-  .narrative-section > p {
-    max-width: 72ch;
+  .landing section:not(.landing-hero) > p {
+    max-width: 73ch;
+    margin-bottom: 14px;
   }
-  @media (max-width: 639px) {
+  .landing :global(pre code) {
+    padding: 0;
+    font: inherit;
+    background: none;
+  }
+  .landing :global(pre.astro-code),
+  .code-sample pre {
+    font-size: 0.8rem;
+  }
+  .code-sample pre {
+    max-height: calc(15lh + 2rem);
+    padding-block: 1rem;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    scrollbar-gutter: stable;
+    scrollbar-color: var(--field-border) var(--surface);
+    outline-offset: -3px;
+  }
+  .landing :global(.code-toolbar) {
+    font: 0.75rem var(--terminal-font);
+  }
+  .landing :global(.copy-button) {
+    font: inherit;
+    min-height: 36px;
+    color: var(--accent);
+  }
+  .results {
+    margin: 24px 0;
+  }
+  .results > div {
+    border-block-start: 1px solid var(--line);
+    display: grid;
+    grid-template-columns: minmax(8rem, 1fr) 4fr;
+    gap: 4px 24px;
+    padding-block: 16px;
+  }
+  .results > div:last-child {
+    border-block-end: 1px solid var(--line);
+  }
+  .results dt {
+    font: 600 0.88rem/1.8 var(--terminal-font);
+  }
+  .results dd {
+    margin: 0;
+    color: var(--muted);
+  }
+  @container (max-width: 39rem) {
+    .landing-hero {
+      grid-template-columns: minmax(0, 1fr) clamp(78px, 25cqi, 110px);
+      padding: 0 0 26px;
+    }
+    .landing-hero :is(h1, .lead, .landing-actions) {
+      grid-column: 1 / -1;
+    }
     .landing-hero h1 {
-      font-size: 2.3rem;
+      font-size: clamp(1.45rem, 8.7cqi, 2.75rem);
     }
-    .identity-line {
+    .landing-hero .lead {
+      max-width: 54ch;
+    }
+    .landing .identity-line {
+      align-self: center;
+      margin-block: 0 6px;
+    }
+    .hero-art {
+      grid-row: 1;
+      margin-block: -12px 4px;
+    }
+    .results > div {
+      grid-template-columns: 1fr;
+    }
+  }
+  @container (max-width: 23rem) {
+    .landing-actions {
       font-size: 0.75rem;
+      column-gap: 16px;
     }
-    .tensor-scene {
-      gap: 14px;
-      padding: 22px 14px;
+    .landing-actions .button {
+      gap: 8px;
+      padding-inline: 12px;
     }
-    .tensor-wordmark {
-      font-size: 1.8rem;
+    .landing-hero .lead {
+      font-size: 0.93rem;
     }
-    .tensor-copy p {
-      font-size: 0.7rem;
-    }
-    .tensor-copy > code {
-      font-size: 0.55rem;
-    }
-    .tensor-cell {
-      font-size: 0.58rem;
-      padding-block: 12px;
-    }
-    .tensor-art figcaption,
-    .tensor-heading {
-      padding-inline: 14px;
+  }
+  @container (max-width: 20.5rem) {
+    .landing-actions :global(svg) {
+      display: none;
     }
   }
 </style>

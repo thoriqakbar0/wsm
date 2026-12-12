@@ -1,0 +1,118 @@
+---
+import { Twist } from './textures/twist';
+
+const cells = Array.from({ length: 81 }, (_, i) => ({
+  x: (i % 9) * 16,
+  y: Math.floor(i / 9) * 16,
+  opacity: 0.08 + ((i ** 2 * 13 + i * 3) % 29) / 85,
+}));
+---
+
+<div class="weight-stack" aria-hidden="true">
+  <div class="texture">
+    <Twist
+      client:media="(min-width: 55rem) and (prefers-reduced-motion: no-preference)"
+      tokens={{
+        '--texture-ink': 'var(--accent)',
+        '--texture-field': 'var(--surface)',
+      }}
+    />
+  </div>
+  <svg viewBox="0 0 320 284" fill="none" focusable="false">
+    <defs>
+      <pattern
+        id="weight-grid"
+        width="16"
+        height="16"
+        patternUnits="userSpaceOnUse"
+      >
+        <path d="M0 16V0H16" stroke="currentColor" stroke-opacity=".45" />
+      </pattern>
+      <g id="weight-plane" stroke="currentColor" stroke-width=".8">
+        <rect width="144" height="144" fill="var(--sidebar)" />
+        <rect width="144" height="144" fill="url(#weight-grid)" />
+      </g>
+    </defs>
+    <g transform="translate(160 30)">
+      <path
+        d="M-144 72v78M144 72v78M0 144v78"
+        stroke="currentColor"
+        stroke-dasharray="2 4"
+        opacity=".65"
+      />
+      <g transform="matrix(1 .5 -1 .5 0 76)" opacity=".48">
+        <use href="#weight-plane" />
+      </g>
+      <g transform="matrix(1 .5 -1 .5 0 38)" opacity=".74">
+        <use href="#weight-plane" />
+      </g>
+      <g transform="matrix(1 .5 -1 .5 0 0)">
+        <use href="#weight-plane" />
+        {cells.map(({ x, y, opacity }) => (
+          <rect
+            x={x + 1}
+            y={y + 1}
+            width="14"
+            height="14"
+            fill="currentColor"
+            opacity={opacity}
+          />
+        ))}
+        <rect
+          x="64"
+          y="64"
+          width="16"
+          height="16"
+          fill="var(--surface)"
+          stroke="currentColor"
+        />
+      </g>
+      <g id="weight-tile" transform="translate(0 -28)" fill="currentColor">
+        <path d="M-16 72l16-8 16 8-16 8Z" />
+        <path d="M-16 72l16 8v6l-16-8Z" opacity=".7" />
+        <path d="M16 72L0 80v6l16-8Z" opacity=".4" />
+      </g>
+      <path
+        id="weight-guides"
+        d="M-16 72V50M16 72V50M0 80V58"
+        stroke="currentColor"
+        stroke-dasharray="2 3"
+      />
+    </g>
+  </svg>
+</div>
+
+<script>
+  const slider = document
+    .querySelector('.edit-preview')
+    ?.querySelector('ui-slider');
+  const tile = document.getElementById('weight-tile')!;
+  const guides = document.getElementById('weight-guides')!;
+  slider?.addEventListener('valuechange', ({ detail }) => {
+    if (typeof detail.value !== 'number') return;
+    const lift = Math.round(40 * detail.value) - 10;
+    tile.setAttribute('transform', `translate(0 -${lift})`);
+    const gap = lift - 6;
+    guides.setAttribute('d', `M-16 72v-${gap}M16 72v-${gap}M0 80v-${gap}`);
+  });
+</script>
+
+<style>
+  .weight-stack {
+    position: relative;
+    color: var(--accent);
+    aspect-ratio: 320 / 284;
+  }
+  .texture {
+    position: absolute;
+    inset: 0;
+    opacity: 0.25;
+    clip-path: polygon(50% 43%, 95% 68%, 50% 94%, 5% 68%);
+  }
+  .weight-stack svg {
+    position: absolute;
+    width: 100%;
+    inset: 0;
+    pointer-events: none;
+  }
+</style>
