@@ -10,6 +10,10 @@ from transformers import AutoTokenizer
 
 from inkling_gepa import Comparison, LAYERS, fingerprint
 from inkling_judge import LocalJudge
+from inkling_stop import Stopping
+from inkling_spelling import spell, SPELLING
+from inkling_vocab import Vocabulary, method_name
+from inkling_trace import Tracer, capture_for, sites
 from inkling_packed import load_model
 from inkling_probe import CASES, WEIGHT
 from wsm import WeightModel
@@ -51,9 +55,14 @@ def build(args):
     handle = WeightModel(load_model(args.base), tokenizer)
     comparison = Comparison(handle, LocalJudge(args.judge), cases)
     activity = {}
+    memory = args.capture_mib * 1024**2
+    capture = capture_for(comparison, args.capture, memory)
+    print("Capture", args.capture, "effective", capture.mode,
+          "up to", capture.size, "bytes", capture.reason)
     hooks = capture_activity(handle.model, activity)
     try:
-        initial = comparison.generate()
+        with capture.watch(handle.model, sites(handle.model)):
+            initial = comparison.generate()
     finally:
         for hook in hooks:
             hook.remove()
@@ -71,12 +80,16 @@ def build(args):
     approved = regions[:args.regions]
     session = EditSession(
         handle, evaluate, approved, identity=identity.hexdigest(), history=args.history,
+        storage_bytes=args.storage_mib * 1024**2,
+        checkpoint_every=getattr(args, "checkpoint_every", None),
+        checkpoint_ms=getattr(args, "checkpoint_ms", None),
         attempts=args.attempts, target="krama", activity={r: activity[r] for r in approved},
         hypothesis="Hypothesis: listener cues may affect other layers. Compare the failed "
                    "teacher and grandparent cases in a different layer. Look for a Krama gain "
                    "with no drop in Ngoko or meaning.",
     )
-    return session, comparison, initial
+    tracer = Tracer(comparison, initial, session.identity, capture, memory, args.trace_passes)
+    return session, comparison, initial, tracer
 
 
 def scores(metrics):
@@ -85,6 +98,9 @@ def scores(metrics):
 
 
 def location(row):
+    if "rows" in row:
+        method = method_name(row["evidence"]["method"])
+        return f'{row["tensor"]} rows {",".join(map(str, row["rows"]))} {method}'
     loc = row["location"]
     return f'{loc["tensor"]}[{loc["start"]}:{loc["stop"]}] ×{row["scale"]:g}'
 
@@ -120,18 +136,53 @@ def show(result):
             print(row["id"], "Failed Krama cases", ", ".join(failures) or "none", flush=True)
 
 
+def show_steps(steps):
+    for step in steps:
+        for token in step["tokens"]:
+            print("R" + str(step["case"]), repr(token["prefix"]), *token["prior"],
+                  "→", token["token"], token["direction"], "strength", token["strength"])
+
+
 def show_attempt(session, attempt):
     row = next((r for r in session.history() if r["id"] == attempt), None)
     if row is None or row["status"] != "completed":
         print("Choose a completed ID from history.")
         return
     print(location(row), scores(row["metrics"]))
+    if row.get("kind") == "stopping":
+        print("Stopping checks passed", row["details"]["stopping"]["passed"])
+    if row.get("kind") == "vocab":
+        show_steps(row["evidence"]["steps"])
     for i, reply in enumerate(row["details"]["replies"], 1):
         print(i, reply)
 
 
+def print_history(row):
+    change = f'Krama change {row["delta"]:+g}' if "delta" in row else ""
+    recovery = "recorded" if row.get("patch") else row.get("recovery_error", "unavailable")
+    print(row["id"], location(row), row["status"], change, "recovery", recovery)
+    if "read_ms" in row:
+        status = row.get("checkpoint") or row.get("checkpoint_error", "none")
+        print("  Row read ms", round(row["read_ms"], 3), "checkpoint", status)
+
+
 def command(session, fields, last):
     match fields:
+        case ["use", ref]:
+            current = session.use(ref)
+            print("Active", current.get("id", "original"), scores(current["metrics"]))
+            print(current["details"]["replies"][7])
+            return None
+        case ["checkpoint", name]:
+            session.checkpoint(name)
+            print("Checkpoint", name, session.parent)
+        case ["storage"]:
+            usage = session.storage()
+            print("Recovery bytes", usage["used"], "/", usage["limit"],
+                  "named", usage["checkpoints"], "automatic", usage["automatic"])
+            print("Interval", session.checkpoint_every, "read threshold ms", session.checkpoint_ms)
+            for path in sorted(session.names.glob("*.json")):
+                print(path.stem, json.loads(path.read_text())["attempt"])
         case ["inspect"]:
             inspect(session)
         case ["probe", key]:
@@ -149,8 +200,7 @@ def command(session, fields, last):
             show(last)
         case ["history"] | ["history", _]:
             for row in session.history(*fields[1:]):
-                change = f'Krama change {row["delta"]:+g}' if "delta" in row else ""
-                print(row["id"], location(row), row["status"], change)
+                print_history(row)
         case ["show", attempt]:
             show_attempt(session, attempt)
         case _:
@@ -158,19 +208,123 @@ def command(session, fields, last):
     return last
 
 
-def shell(session):
-    last = None
+def trace_command(tracer, fields, baseline):
+    match fields:
+        case ["run", *words] if words:
+            tracer.run(" ".join(words))
+        case ["replies"]:
+            for key, ((comp, tokens, _, _), i) in tracer.runs.items():
+                print(key, comp.model.tokenizer.decode(tokens[i], skip_special_tokens=True)[:150])
+        case ["capture", mode]:
+            cap = capture_for(tracer.base, mode, tracer.memory - tracer.used)
+            tracer.mode = mode
+            print("Future runs", mode, "effective", cap.mode, "bytes", cap.size, cap.reason)
+        case ["diagnose" | "trace", "krama"]:
+            tracer.diagnose(baseline)
+        case ["trace", key, *args]:
+            index = None
+            if len(args) >= 2 and args[-2] == "--occurrence":
+                index = int(args.pop())
+                args.pop()
+            if len(args) == 3 and args[1] == "--prefer":
+                tracer.trace(key, args[0], args[2], index)
+            elif len(args) <= 1:
+                tracer.trace(key, *args, index=index)
+            else:
+                raise ValueError("trace ID [fragment --prefer alternative] [--occurrence N]")
+        case _:
+            raise ValueError("Use replies, run PROMPT, trace R1, diagnose krama or capture MODE")
+    tracer.status()
+
+
+def verify_current(session, tracer):
+    current = session.current
+    details = current["details"]
+    control = details.get("stopping")
+    spelling = details.get("spelling")
+    tracer.spend(2 if control or spelling else 1)
+    if tracer.base.generate() != details["tokens"]:
+        raise ValueError("Public token replay failed for this parent")
+    print("Verified all eight public replies", current.get("id", "original"))
+    if spelling:
+        cases = [dict(prompt=p) for p in current["evidence"]["prompts"]]
+        if Comparison(tracer.base.model, tracer.base.judge, cases).generate() != spelling["tokens"]:
+            raise ValueError("Spelling replay failed")
+        print("Verified spelling replies. Checks passed", spelling["passed"])
+    if control:
+        evidence = current["evidence"]
+        prompts = evidence.get("control_prompts") or [evidence["control_prompt"]]
+        pairs = Comparison(tracer.base.model, tracer.base.judge, [dict(prompt=p) for p in prompts])
+        expected = control["pair_tokens"]
+        if pairs.generate() != (expected if "control_prompts" in evidence else [expected]):
+            raise ValueError("Paired control token replay failed")
+        print("Verified paired replies", len(prompts), "stopping checks passed", control["passed"])
+
+
+def inspect_stop(session, tracer, args):
+    if not tracer or len(args) > 2:
+        raise ValueError("Use inspect stopping R8 [FRAGMENT [OCCURRENCE]]")
+    fragment = args[0] if args else None
+    index = int(args[1]) if len(args) == 2 else None
+    return Stopping(session, tracer, fragment, index)
+
+
+def probe_stop(stopping):
+    if not stopping:
+        raise ValueError("Inspect stopping R8 first")
+    stopping.probe()
+
+
+def shell(session, tracer=None):
+    last = stopping = None
     inspect(session)
     print("Commands   inspect | probe ID | try ID SCALE | refine COUNT | history [ID] | show ATTEMPT | quit")
+    print("use ATTEMPT|NAME|original | checkpoint NAME | storage | verify")
+    if tracer:
+        session.allow_output("lm_head.weight")
+        vocab = Vocabulary(session, tracer.base, tracer.runs["R1"][0][2])
+        print("vocab spell [FILE [FACTOR]]   default mangga → monggo")
+        print("vocab compose | inspect stopping R8 [FRAGMENT [OCCURRENCE]] | probe stopping")
+        print("vocab discover krama | vocab prefer kulo over aku | vocab verify")
+        print("vocab apply FILE | vocab probe [FACTOR] | vocab refine N | inspect conflicts")
+        tracer.status()
+        print("replies | run PROMPT | trace R8 aku --prefer kulo --occurrence 1")
+        print("diagnose krama | capture auto|full|replay")
     while True:
         try:
             fields = shlex.split(input("wsm> "))
             if fields == ["quit"]:
                 return
-            last = command(session, fields, last)
+            if fields == ["verify"] and tracer:
+                verify_current(session, tracer)
+                continue
+            if fields[:3] == ["inspect", "stopping", "R8"]:
+                stopping = None
+                stopping = inspect_stop(session, tracer, fields[3:])
+                continue
+            if fields == ["probe", "stopping"]:
+                probe_stop(stopping)
+                last = None
+                continue
+            if tracer and fields[:2] == ["vocab", "spell"] and len(fields) <= 4:
+                path = fields[2] if len(fields) >= 3 else SPELLING
+                spell(session, tracer, path, *map(float, fields[3:]))
+                last = None
+                continue
+            if session.state and fields and fields[0] in {"vocab", "trace", "run", "diagnose", "replies"}:
+                raise ValueError("Use original before working with original captures")
+            if tracer and fields and fields[0] == "vocab":
+                vocab.command(fields[1:])
+                last = None
+            elif tracer and fields == ["inspect", "conflicts"]:
+                vocab.conflicts()
+            elif tracer and fields and fields[0] in {"run", "capture", "replies", "trace", "diagnose"}:
+                trace_command(tracer, fields, session.baseline["details"])
+            else:
+                last = command(session, fields, last)
         except EOFError:
             return
-        except ValueError as error:
+        except (ValueError, OSError) as error:
             print(error)
 
 
@@ -179,23 +333,32 @@ def main():
     for name in ("base", "judge", "history"):
         parser.add_argument(name, type=Path)
     parser.add_argument("--attempts", type=int, required=True)
+    parser.add_argument("--checkpoint-every", type=int, help="Pack a sparse snapshot every N trials")
+    parser.add_argument("--checkpoint-ms", type=float, help="Pack when row reads take this long")
+    parser.add_argument("--storage-mib", type=int, default=1024)
     parser.add_argument("--regions", type=int, default=5)
     parser.add_argument("--probe", action="store_true", help="Probe the first suggestion and exit")
     parser.add_argument("--refine", type=int, help="Allow up to N additional attempts after probe")
+    parser.add_argument("--capture", choices=("auto", "replay", "full"), default="auto")
+    parser.add_argument("--capture-mib", type=int, default=128)
+    parser.add_argument("--trace-passes", type=int, default=6)
     args = parser.parse_args()
+    if min(args.capture_mib, args.trace_passes) < 0:
+        parser.error("Use nonnegative capture and trace budgets")
     if args.regions < 1 or args.attempts < 1 or args.refine is not None and (
             not args.probe or args.refine < 1):
         parser.error("Use positive counts and supply --probe with --refine")
 
-    session, comparison, initial = build(args)
+    session, comparison, initial, tracer = build(args)
     if args.probe:
         result = session.probe(inspect(session))
         show(result)
         if args.refine:
             show(session.refine(result, max_attempts=args.refine))
     else:
-        shell(session)
+        shell(session, tracer)
 
+    session.use("original")
     if comparison.generate() != initial:
         raise RuntimeError("Original token replay failed")
     print("Original tokens matched on all eight prompts. No export.")

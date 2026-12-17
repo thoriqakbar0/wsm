@@ -106,3 +106,166 @@ of listener prompts during baseline generation. It offers the five most
 active eight-row regions across five layers by default. This measures an
 association, not causality. Each edit restores its entire projection. The
 script replays the original token sequences on exit. No adapter is loaded.
+
+### Trace a reply and test a vocabulary preference
+
+Run from the repository root with the same local snapshots and GPU environment
+as above. This example allocates space for full traces of the supported sites,
+six diagnostic generation passes and twelve independent weight trials.
+
+```sh
+PYTHONPATH=packages/python/src python scripts/inkling_session.py \
+    "$BASE" "$JUDGE" runs/inkling --attempts 12 --capture full \
+    --capture-mib 128 --trace-passes 6
+```
+
+The shell assigns R1 through R8 to the public replies. R7 is a friend and R8 is
+a grandparent. Use `replies` to see them. `run PROMPT` creates a new reply ID.
+IDs and activations live in the current process. The command names below are
+for this shell. The installed `wsm` CLI does not load the Inkling adapter.
+
+```text
+trace R8 Simbah --prefer Mbah --occurrence 1
+diagnose krama
+vocab discover krama
+vocab apply examples/benchmark/javanese-vocab.tsv
+vocab inspect aku
+vocab verify
+vocab probe
+inspect conflicts
+vocab refine 3
+vocab verify
+history
+quit
+```
+
+Use `vocab prefer mbah over simbah` for just the address. Use
+`vocab prefer kulo over kula --when R8/R7` for a spelling contrast. If the
+original says “aku”, this compares both proposed spellings at that position.
+The example dictionary targets “Mbah, kulo sampun nedha.” for the grandparent
+and protects the friend. These are specific preferences for this experiment.
+The original public evaluation and reference spellings stay fixed.
+
+**Tracing.** The default `--capture auto` retains norms and replays for details.
+`--capture replay` defers capture. Full mode retains the last position at each
+generation step for the five attention projections and the input to the output
+head, including repeated layer visits. The MiB limit covers captured tensors,
+excluding model memory and temporary inference buffers. `capture MODE` changes
+future runs. Replay checks batch inputs, settings and generated tokens.
+`trace R8` starts at the first token. Specify a fragment for another position.
+The displayed difference compares the first aligned token. A shared token can
+give zero even when the rest of the words differ.
+
+`trace krama` and `diagnose krama` compare R6 and R8 with explicit requests.
+Only a donor passing all three grades can supply a temporary activation.
+The shell tests the largest observed projection difference at the last prompt
+position and checks restoration. Trace passes count extra generation batches,
+including intervention and replay. The initial public run, judge calls,
+teacher-forced scoring, edit evaluations and final restoration check are
+separate. A norm or a score difference alone cannot establish causality.
+
+**Vocabulary.** Dictionary rows are tab-separated source, preferred word and
+optional scope. Use `R8/R7` or `R6,R8/R5,R7` for target/control pairs.
+The default infers pairs from public evidence, including the declared local
+spelling preferences. `--global` explicitly targets matching public replies.
+`vocab suggest OLD NEW R8` records an agent hypothesis against a failed case.
+It supplies no independent evidence. Review scope before probing.
+
+Each probe compares direct and contrastive row updates and then tests a
+composition when budget allows. Full capture can protect additional output
+directions from the first 24 positions of other public replies. Projection
+only protects raw scores at the sampled states. Other words may still change.
+Use `vocab probe 0.5` to scale the estimated shift. The initial raw-score
+margin is one, with a maximum shift of 32 per token per example. Shared rows
+use the mean proposed change. Refinement varies strength under the same
+attempt budget. The shell restores the parent after every trial.
+
+Use `show ATTEMPT` to see the actual replies and token steps. Compare the
+whole word's log probability under a fixed prefix with first-line word presence
+and the separate public grades. A repeated word can fool the local judge.
+`vocab review FILE` accepts a trusted independent review after behavioral
+checks pass. The file contains one tab-separated row with the exact best
+attempt ID, reviewer name, pass or fail, and reason. The shell records this
+attestation locally and cannot authenticate the reviewer. It does not replace
+fluent-speaker review on unseen cases. No command here exports weights.
+
+**Python.** `wsm.comparison.ActivationCapture.watch` manages temporary hooks.
+`token_update(state, gap, control=...)` computes a direct row delta, removing
+the direction shared with an optional control. Bind an explicit projection
+with `session.allow_output(name)`, then use
+`session.try_rows({token_id: delta}, evidence)` on a trusted model. The caller
+must check weight tying. The Inkling adapter requires an untied output head.
+The local journal records row IDs, evidence and hashes of sparse recovery data.
+
+### Recover an edit and test natural stopping
+
+Start a fresh interactive session with the full capture command above. On the
+public meal example, try all four vocabulary changes together in one attempt.
+The contrast uses R7 as the friend control. Check the generated wording before
+naming the parent. Here `1` means the first attempt in this fresh session.
+
+```text
+vocab apply examples/benchmark/javanese-vocab.tsv
+vocab compose
+use 1
+checkpoint meal
+quit
+```
+
+Reopen with the same snapshots, settings and history directory. The stopping
+test needs two trace passes for parent replay and paired controls. An edit
+attempt includes evaluation on both batches. Use two additional trace passes
+for `verify` on a stopping result.
+
+```text
+use meal
+inspect stopping R8
+probe stopping
+history
+storage
+```
+
+The shell finds the first complete quoted message in the single-message R8
+request. To disambiguate repeated text, use `inspect stopping R8 'nedha."' 1`.
+The probe changes the end-token row first. If needed and budgeted, it tests
+the continuation row independently. The requested raw score shift is the
+observed gap plus two, capped at 64. The edit direction removes the span of
+the protected activation vectors. Greedy decoding and the token limit stay
+unchanged. Check the raw end token, unchanged earlier tokens and seven other
+replies, and the paired controls. The four extra prompts include wording
+cues. These are public regression checks, and cannot establish fluency on
+unseen requests.
+
+Use `use SESSION/ATTEMPT` with a qualified ID from history, then `verify` to
+regenerate the active replies. `use original` restores the initial weights.
+Exiting the shell also restores them and checks all eight original replies.
+No result is exported. A legacy journal without exact recovery data stays
+readable but cannot be activated.
+
+In Python, use `session.use(ref)`, `session.checkpoint(name)` and
+`session.storage()`. Keep one writer per trusted local history directory.
+Every recoverable result lists its changed rows relative to the original,
+including inherited rows. Identical row bytes share a file. Recovery checks
+the original row, dtype, shape, result hash and authorized region before
+switching. Keep the same model and evaluation identity across restarts.
+
+The default 1 GiB budget covers binary row data and packed snapshots, excluding
+JSON journals. Override it with `--storage-mib` or SDK `storage_bytes`.
+Optional `--checkpoint-every N` and `--checkpoint-ms MS` pack a sparse snapshot
+at a fixed interval or when reading the separate row files takes at least MS
+milliseconds. The SDK options are `checkpoint_every` and `checkpoint_ms`.
+Named checkpoints keep a stable reference without copying the model. The
+shell reports storage shortfalls in history and never evicts older results.
+
+### Try a spelling change on a recovered parent
+
+Use `vocab spell` in the Inkling shell for the contextual spelling preference
+`mangga` → `monggo`. It uses two polite Javanese examples and two Indonesian
+fruit controls from `examples/benchmark/javanese-spelling.tsv`. The trial costs
+two trace passes and one edit. The shell reports exact spelling changes
+separately from preservation of controls. It restores the active parent.
+
+For another pair, use `vocab spell FILE [FACTOR]`. The first tab-separated row
+gives the old and preferred spellings. Each subsequent row pairs a target
+prompt with a protected prompt. Use `use SESSION/ATTEMPT` and `verify` to replay
+the eight public replies and the spelling examples with two more trace passes.

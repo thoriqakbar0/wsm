@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Try `mangga` → `monggo` on polite Javanese replies with `vocab spell`. Compare the results with Indonesian fruit references and the eight existing public replies.
+
+- Recover verified sparse edits across sessions, name checkpoints and branch from earlier attempts. The Inkling shell can test natural stopping after a vocabulary edit and replay the resulting tokens and continuation controls.
+
+- Trace generated words and try direct vocabulary edits in the Inkling shell. Compare explicit and implicit Krama requests, inspect token scores, and check whether combined changes preserve friend replies. The SDK supports bounded activation capture and reversible output-row updates.
+
 - Inspect regions, probe row scales and opt into bounded refinement on one loaded model with `wsm.comparison.EditSession`. The Inkling shell ranks regions from public listener pairs and checks original replies after rollback.
 
 - Compare GEPA-guided Inkling edits with a fixed sweep using `scripts/inkling_gepa.py`. Both methods use the same public prompts and local judge. The run records each edit, checks rollback and leaves selection to the user.
