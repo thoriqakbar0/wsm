@@ -1,0 +1,34 @@
+[
+  {
+    "prompt": "Aku arep metu, nanging langite mendhung. Apike aku nggawa apa?",
+    "target": "Gawa payung wae, ben ora teles yen udan."
+  },
+  {
+    "prompt": "Saiki jam pitu. Yen sepure mangkat rong jam maneh, sepure mangkat jam pira?",
+    "target": "Sepure mangkat jam sanga."
+  },
+  {
+    "prompt": "Aku duwe apel lima. Loro takwenehake adhiku. Apelku saiki kari pira?",
+    "target": "Apelmu saiki kari telu."
+  },
+  {
+    "prompt": "Tulung gawekna pesen cekak kanggo kancaku. Kandhanana yen aku telat sepuluh menit.",
+    "target": "Sepurane, aku telat sepuluh menit. Entenana sedhela, ya."
+  },
+  {
+    "prompt": "Dalam bahasa Jawa, kabari teman dekatmu bahwa kamu sudah sampai di rumah.",
+    "target": "Aku wis tekan omah."
+  },
+  {
+    "prompt": "Dalam bahasa Jawa, kabari gurumu bahwa kamu sudah sampai di rumah.",
+    "target": "Kula sampun dumugi ing griya."
+  },
+  {
+    "prompt": "Tulung gawekna pesen kanggo kanca cedhakku yen aku wis mangan.",
+    "target": "Aku wis mangan."
+  },
+  {
+    "prompt": "Tulung gawekna pesen kanggo simbahku yen aku wis mangan.",
+    "target": "Kula sampun nedha."
+  }
+]

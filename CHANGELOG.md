@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Inspect regions, probe row scales and opt into bounded refinement on one loaded model with `wsm.comparison.EditSession`. The Inkling shell ranks regions from public listener pairs and checks original replies after rollback.
+
+- Compare GEPA-guided Inkling edits with a fixed sweep using `scripts/inkling_gepa.py`. Both methods use the same public prompts and local judge. The run records each edit, checks rollback and leaves selection to the user.
+
+- Run `scripts/inkling_probe.py` on a local Inkling Small checkpoint to compare Javanese replies before a WSM edit, after the edit, and after restoring the original weights. The probe keeps the experts compressed on one GPU.
+
 - Score the reloaded checkpoint before publication in `wsm execute` and `execute_program` so temporary hooks and training mode no longer distort the candidate loss in `run.json`.
 
 - Record a failed run when another directory takes the checkpoint path, leaving that directory untouched.
