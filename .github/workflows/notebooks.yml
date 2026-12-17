@@ -1,21 +1,6 @@
 name: Notebooks
 
 on:
-  pull_request:
-    paths:
-      - 'examples/notebooks/**'
-      - 'packages/python/**'
-      - 'scripts/**'
-      - 'docs/design/trial-verification.json'
-      - '.github/workflows/notebooks.yml'
-  push:
-    branches: [main]
-    paths:
-      - 'examples/notebooks/**'
-      - 'packages/python/**'
-      - 'scripts/**'
-      - 'docs/design/trial-verification.json'
-      - '.github/workflows/notebooks.yml'
   workflow_dispatch:
 
 permissions:

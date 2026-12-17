@@ -19,9 +19,10 @@ uv build packages/python --wheel
 
 The script runs the Python test suite and builds and installs a wheel in a
 temporary directory to check its public API and CLI.
-[Python CI](.github/workflows/python.yml) runs the Python suite and packaging
-regression tests, builds a wheel, and smoke-tests that wheel on Ubuntu. It runs
-for changes under `packages/python/` or `scripts/`, or to the Python workflow.
+[Python CI](.github/workflows/python.yml) automatically checks syntax and
+smoke-tests a clean wheel on Python 3.12 for package, script, Inkling example,
+Javanese fixture and workflow changes. Use **Actions → Python → Run workflow**
+for the full Python 3.12–3.14 matrix, CPU editing and Inkling tests.
 Pass a built wheel path to `python3 scripts/package_smoke.py` to smoke-test that
 artifact instead of building a new wheel.
 
@@ -41,10 +42,10 @@ Use Node.js 24 to match CI.
 ```
 
 `npm test` checks command spelling, builds the site, and runs Playwright against
-a local preview. [Site CI](.github/workflows/site.yml) also installs Chromium's
-system dependencies, packages the static output for Cloudflare, and runs the
-deployment dry run. It runs for changes under `site/` or `docs/`, or to the
-site workflow.
+a local preview. [Site CI](.github/workflows/site.yml) runs Astro and command
+spelling checks on site, documentation, README and workflow changes.
+Use **Actions → Site → Run workflow** for Chromium tests, Cloudflare
+packaging and the deployment dry run.
 
 ## Notebooks
 
@@ -72,8 +73,7 @@ PY
 )
 ```
 
-[Notebooks CI](.github/workflows/notebooks.yml) runs Jupyter and marimo with
-live mode disabled. It runs for changes to the notebook examples, Python package,
-scripts, retained trial receipt, or notebook workflow. See the
-[notebook guide](examples/notebooks/README.md) for interpretation and launch
+Use **Actions → Notebooks → Run workflow** to run the
+[notebook checks](.github/workflows/notebooks.yml) with live mode disabled.
+See the [notebook guide](examples/notebooks/README.md) for interpretation and launch
 instructions.

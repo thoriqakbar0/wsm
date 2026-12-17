@@ -12,8 +12,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: python-${{ github.ref }}
-  cancel-in-progress: false
+  group: python-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   PYTHONPATH: packages/python/src:packages/python/tests
@@ -21,7 +21,19 @@ env:
   TOKENIZERS_PARALLELISM: 'false'
 
 jobs:
+  smoke:
+    if: github.event_name != 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m compileall -q packages/python/src packages/python/tests scripts examples/inkling
+      - run: python scripts/package_smoke.py
+
   verify:
+    if: github.event_name == 'workflow_dispatch'
     name: Core / Python ${{ matrix.python-version }}
     runs-on: ubuntu-latest
     strategy:
@@ -43,6 +55,7 @@ jobs:
         run: python scripts/package_smoke.py "$RUNNER_TEMP"/wsm-wheel/*.whl
 
   editing:
+    if: github.event_name == 'workflow_dispatch'
     name: CPU editing / Python ${{ matrix.python-version }}
     runs-on: ubuntu-latest
     env:
