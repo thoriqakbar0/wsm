@@ -17,3 +17,8 @@ __marimo__/
 site/.cloudflare/
 
 .wsm/
+
+# Local specifications and AEL tooling
+/SPEC.md
+/.ael/
+/.agents/skills/ael-*/
