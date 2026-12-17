@@ -15,3 +15,5 @@ examples/harbor/signed-addition/tests/manifest.json
 __marimo__/
 
 site/.cloudflare/
+
+.wsm/

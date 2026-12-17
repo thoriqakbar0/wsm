@@ -2,8 +2,8 @@
 
 import unittest
 
-from inkling_gepa import edit_scope, fixed_sweep, parse_edit
-from inkling_judge import score
+from examples.inkling.search import edit_scope, fixed_sweep, parse_edit
+from wsm.adapters.judge import score
 
 
 class InklingSearchTests(unittest.TestCase):
@@ -40,7 +40,7 @@ class LocalOptimizerTests(unittest.TestCase):
     def test_paired_budget(self):
         from types import SimpleNamespace
         from unittest.mock import Mock
-        from inkling_gepa import Search
+        from examples.inkling.search import Search
 
         judge = Mock()
         judge.choose.return_value = [1]
@@ -58,7 +58,7 @@ class LocalOptimizerTests(unittest.TestCase):
     def test_rolls_back_failure(self):
         from types import SimpleNamespace
         import torch
-        from inkling_gepa import temporary_edit
+        from examples.inkling.search import temporary_edit
 
         text = fixed_sweep()[0]
         name, _, _ = parse_edit(text)

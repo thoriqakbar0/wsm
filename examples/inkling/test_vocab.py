@@ -3,7 +3,7 @@ import unittest
 
 import torch
 
-from inkling_trace import Capture, occurrence, replay_check
+from wsm.inspection.tracing import Capture, occurrence, replay_check
 
 
 class TraceTests(unittest.TestCase):
@@ -37,7 +37,7 @@ class TraceTests(unittest.TestCase):
 
 class MappingTests(unittest.TestCase):
     def test_pair_evidence(self):
-        from inkling_vocab import discover, resolve
+        from wsm.edits.vocabulary import discover, resolve
 
         cases = [{} for _ in range(6)] + [{"target": "Aku wis mangan."}, {"target": "Kula sampun nedha."}]
         cases[4:6] = [{"target": "Aku wis tekan omah."}, {"target": "Kula sampun dumugi ing griya."}]
@@ -50,20 +50,20 @@ class MappingTests(unittest.TestCase):
             resolve("aku", "kula", "R8/R8", proposals)
 
     def test_word_boundaries(self):
-        from inkling_vocab import replace_word
+        from wsm.edits.vocabulary import replace_word
 
         self.assertEqual(replace_word("Akuku, aku wis.", "aku", "kula"), ("Akuku,", " aku", " kula"))
         self.assertIsNone(replace_word("Akuku", "aku", "kula"))
 
     def test_rule_conflicts(self):
-        from inkling_vocab import mappings
+        from wsm.edits.vocabulary import mappings
 
         rules = [("aku", "kulo", "R8/R7", "dictionary"), ("aku", "kula", "R8/R7", "agent")]
         with self.assertRaisesRegex(ValueError, "conflicting"):
             mappings(rules, {})
 
     def test_spelling_and_controls(self):
-        from inkling_vocab import resolve, rewrite_prefix, mappings
+        from wsm.edits.vocabulary import resolve, rewrite_prefix, mappings
 
         source = {("aku", "kula"): [(4, 5), (6, 7)]}
         self.assertEqual(resolve("kula", "kulo", "auto", source), ([5, 7], [4, 6]))
@@ -74,7 +74,7 @@ class MappingTests(unittest.TestCase):
     def test_review_and_repetition(self):
         from pathlib import Path
         from tempfile import TemporaryDirectory
-        from inkling_vocab import main_reply, read_review, success
+        from wsm.edits.vocabulary import main_reply, read_review, success
 
         details = {
             "words": [dict(case=1, generated=True)],
@@ -100,7 +100,7 @@ class MappingTests(unittest.TestCase):
             self.assertEqual(read_review(path, row)["verdict"], "pass")
 
     def test_plateau(self):
-        from inkling_vocab import stalled
+        from wsm.edits.vocabulary import stalled
 
         rows = [dict(rows=[2, 3], evidence=dict(factor=i), details=dict(words=[dict(generated=False)]))
                 for i in range(1, 5)]
@@ -111,9 +111,9 @@ class MappingTests(unittest.TestCase):
 
     def test_dictionary(self):
         from pathlib import Path
-        from inkling_vocab import mappings, read_dictionary, rewrite_prefix
+        from wsm.edits.vocabulary import mappings, read_dictionary, rewrite_prefix
 
-        path = Path(__file__).resolve().parents[1] / "examples/benchmark/javanese-vocab.tsv"
+        path = Path(__file__).resolve().parents[1] / "benchmark/javanese-vocab.tsv"
         entries = mappings(read_dictionary(path), {})
         self.assertEqual([e.new for e in entries], ["mbah", "kulo", "sampun", "nedha"])
         self.assertEqual(entries[0].controls, [6])
@@ -122,7 +122,7 @@ class MappingTests(unittest.TestCase):
         self.assertEqual(rewrite_prefix("Aku wis mangan.", entries, 6), "Aku wis mangan.")
 
     def test_control_basis(self):
-        from inkling_vocab import projection
+        from wsm.edits.vocabulary import projection
         from wsm.comparison import token_update
 
         state = torch.tensor([1., 2., 3.])
@@ -139,7 +139,7 @@ class DiagnosisTests(unittest.TestCase):
     def test_aligned_donor(self):
         from types import SimpleNamespace
         from unittest.mock import patch
-        from inkling_trace import Tracer
+        from wsm.inspection.tracing import Tracer
 
         class Fixture(torch.nn.Module):
             def __init__(self):
@@ -186,8 +186,8 @@ class DiagnosisTests(unittest.TestCase):
         with cap.watch(model, modules):
             initial = ordinary()
         with (
-            patch("inkling_trace.sites", return_value=modules),
-            patch("inkling_trace.Comparison", return_value=donor),
+            patch("wsm.inspection.tracing.sites", return_value=modules),
+            patch("wsm.inspection.tracing.Comparison", return_value=donor),
         ):
             tracer = Tracer(base, initial, "test", cap, 8192, 3)
             tracer.diagnose(assess(initial))
@@ -204,7 +204,7 @@ class ShellTests(unittest.TestCase):
         from io import StringIO
         import json
         from types import SimpleNamespace
-        from inkling_vocab import Vocabulary, DICTIONARY
+        from wsm.edits.vocabulary import Vocabulary, DICTIONARY
 
         path = DICTIONARY.with_name("javanese-public.json")
         comp = SimpleNamespace(cases=json.loads(path.read_text()))
@@ -230,7 +230,7 @@ class ShellTests(unittest.TestCase):
 
 class SpellingTests(unittest.TestCase):
     def test_invitation_and_fruit(self):
-        from inkling_spelling import read_pairs, check_spelling, SPELLING
+        from wsm.edits.spelling import read_pairs, check_spelling, SPELLING
         old, new, targets, controls = read_pairs(SPELLING)
         self.assertEqual((old, new), ("mangga", "monggo"))
         self.assertEqual(len(targets), len(controls))

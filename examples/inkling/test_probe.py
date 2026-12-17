@@ -10,7 +10,7 @@ if find_spec("torch") is None:
 
 import torch
 
-from inkling_probe import compare, prompts
+from examples.inkling.probe import compare, prompts
 from wsm.editing import WeightModel
 
 
@@ -88,7 +88,7 @@ class ProjectionTests(unittest.TestCase):
         return self.tensors[name]
 
     def check_projection(self, reference):
-        from inkling_packed import _Projection
+        from wsm.adapters.packed import _Projection
 
         projection = _Projection(self, "w", 2, 2, 32).cuda()
         output = projection(self.inputs, self.routes, 2, self.lookup)

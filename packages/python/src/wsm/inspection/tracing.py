@@ -7,8 +7,8 @@ import torch
 
 from wsm.comparison import ActivationCapture as Capture
 
-from inkling_gepa import Comparison, LAYERS
-from inkling_probe import LIMIT, WEIGHT
+from wsm.adapters.inkling import Comparison, LAYERS
+from wsm.adapters.inkling import LIMIT, WEIGHT
 
 
 def occurrence(text, fragment, index):

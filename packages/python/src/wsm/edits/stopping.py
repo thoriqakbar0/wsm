@@ -4,9 +4,9 @@ import re
 
 import torch
 
-from inkling_gepa import Comparison
-from inkling_probe import LIMIT
-from inkling_trace import occurrence
+from wsm.adapters.inkling import Comparison
+from wsm.adapters.inkling import LIMIT
+from wsm.inspection.tracing import occurrence
 from wsm.comparison import ActivationCapture, token_update
 
 

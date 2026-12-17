@@ -2,10 +2,10 @@ name: Python
 
 on:
   pull_request:
-    paths: ['packages/python/**', 'scripts/**', '.github/workflows/python.yml']
+    paths: ['packages/python/**', 'scripts/**', 'examples/inkling/**', 'examples/benchmark/javanese-*', '.github/workflows/python.yml']
   push:
     branches: [main]
-    paths: ['packages/python/**', 'scripts/**', '.github/workflows/python.yml']
+    paths: ['packages/python/**', 'scripts/**', 'examples/inkling/**', 'examples/benchmark/javanese-*', '.github/workflows/python.yml']
   workflow_dispatch:
 
 permissions:
@@ -76,3 +76,8 @@ jobs:
       - name: Run CPU editing tests
         if: matrix.python-version != '3.12'
         run: python -m unittest test_editing -v
+      - name: Verify Inkling examples on CPU
+        if: matrix.python-version == '3.12'
+        run: |
+          uv pip install --system gepa==0.1.4
+          python -m unittest discover -s examples/inkling -v

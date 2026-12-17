@@ -1,6 +1,6 @@
 import unittest
 
-from inkling_stop import boundary, outcome, two_messages
+from wsm.edits.stopping import boundary, outcome, two_messages
 
 
 class StoppingTests(unittest.TestCase):

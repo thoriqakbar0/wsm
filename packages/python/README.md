@@ -30,7 +30,7 @@ result = model.evaluate([{"prompt": "Say hello.", "target": "Hello!"}])
 model.save("/path/to/new-checkpoint")
 ```
 
-The supported Python API consists of `WeightModel`, `Theta`, and `execute_program`. The optional `theta` extra enables offline latent-space editing with a local Theta checkpoint. See the [coding guide](https://github.com/thoriqakbar0/wsm/blob/main/docs/coding.md#edit-weights-in-theta-latent-space) for installation and a complete edit.
+The core editing API includes `WeightModel`, `Theta`, and `execute_program`. The optional `theta` extra enables offline latent-space editing with a local Theta checkpoint. See the [coding guide](https://github.com/thoriqakbar0/wsm/blob/main/docs/coding.md#edit-weights-in-theta-latent-space) for installation and a complete edit.
 
 Read the [project documentation](https://github.com/thoriqakbar0/wsm#readme) for CLI usage, execution trust, and optional Modal and Spindle trials. Spindle requires a separate pinned source installation documented in the [trial guide](https://github.com/thoriqakbar0/wsm/blob/main/docs/trials.md).
 
@@ -89,23 +89,63 @@ to find overlapping edits, or `read_attempts(folder)` offline to inspect a run.
 
 ### Inkling Small
 
-From the repository root, use local Small and judge snapshots. The tested GPU
-environment used Python 3.12, PyTorch 2.14.1, Triton 3.8.0, Transformers 5.27.1,
-safetensors 0.8.0, Accelerate 1.16.0 and GEPA 0.1.4. The judge is Qwen3 4B
-Instruct 2507. Run inside your GPU allocation.
+Install the local package with `pip install 'packages/python[inkling]'` on
+a CUDA host. The base package can inspect local metadata, preview preferences
+and read history without importing Torch.
 
-```sh
-PYTHONPATH=packages/python/src python scripts/inkling_session.py \
-    "$BASE" "$JUDGE" runs/inkling --attempts 6 --probe --refine 4
+```python
+import wsm
+
+with wsm.open("./inkling") as model:
+    print(model.inspect())
+    print(model.prefer("monggo", over="mangga", dry_run=True))
+    trial = model.prefer("monggo", over="mangga")
+    if trial["ids"]:
+        model.verify()
+        model.review(trial["ids"][0], "Check the rest of the invitation")
+    print(model.history())
 ```
 
-Omit `--probe --refine 4` for the interactive shell. Start with `inspect`,
+Use `wsm open ./inkling` for the same session in a terminal. Try
+`prefer monggo over mangga --dry-run`, then omit the flag to spend one
+attempt. Run `verify` to replay the latest candidate and restore its parent.
+Replay can succeed even if the spelling check fails. Use `history` to find
+an attempt and `review 1 S1 --expected "Monggo pinarak, Pak."` to record a
+correction. S1 and S2 identify invitations. R1 to R8 identify public replies.
+Reviews leave measured results and weights unchanged.
+
+`model.vocab.prefer` is the same operation. A call defaults to one trial.
+Set `attempts` on both the session and the call for bounded retries.
+`model.generate(prompt)`, `model.trace("R8")`, `model.use("meal")` and
+`model.inspect_stopping().probe()` share session state. Use trusted local
+snapshots and public prompts only. History defaults to `.wsm/history`.
+
+Arguments override top-level keys in an optional `wsm.toml` in the working
+directory. The adapter reads the model type from config.json. A compatible
+local Qwen3 4B judge is discovered in `judge/` beside the model or under
+the working directory. Use `--judge PATH` to resolve ambiguity. Without one,
+meaning, register and naturalness remain unassessed. Use `inspect` to see
+settings and their sources.
+
+To recover older history, supply the original judge and history directory.
+For the first migration, put the original Inkling Python sources under
+`HISTORY/legacy-source/` or use `--legacy-scripts PATH`. WSM checks source
+hashes and input identity, then saves the mapping locally. Keep the original
+history and snapshots. Use the same judge when reopening a saved edit.
+
+Run a bounded region comparison inside a GPU allocation with local paths.
+
+```sh
+wsm open "$BASE" --judge "$JUDGE" --history runs/inkling --attempts 6 --probe --refine 4
+```
+
+Omit `--probe --refine 4` for the interactive shell. Start with `inspect regions`,
 copy an ID into `probe ID`, then use `refine 4`, `history`, `show ATTEMPT`
-or `quit`. The script measures differences in attention output on two pairs
+or `quit`. The session measures differences in attention output on two pairs
 of listener prompts during baseline generation. It offers the five most
 active eight-row regions across five layers by default. This measures an
 association, not causality. Each edit restores its entire projection. The
-script replays the original token sequences on exit. No adapter is loaded.
+session replays the original token sequences on exit. No checkpoint is exported.
 
 ### Trace a reply and test a vocabulary preference
 
@@ -114,15 +154,13 @@ as above. This example allocates space for full traces of the supported sites,
 six diagnostic generation passes and twelve independent weight trials.
 
 ```sh
-PYTHONPATH=packages/python/src python scripts/inkling_session.py \
-    "$BASE" "$JUDGE" runs/inkling --attempts 12 --capture full \
+wsm open "$BASE" --judge "$JUDGE" --history runs/inkling --attempts 12 --capture full \
     --capture-mib 128 --trace-passes 6
 ```
 
 The shell assigns R1 through R8 to the public replies. R7 is a friend and R8 is
 a grandparent. Use `replies` to see them. `run PROMPT` creates a new reply ID.
-IDs and activations live in the current process. The command names below are
-for this shell. The installed `wsm` CLI does not load the Inkling adapter.
+IDs and activations live in the current process. Use these commands after opening the model.
 
 ```text
 trace R8 Simbah --prefer Mbah --occurrence 1

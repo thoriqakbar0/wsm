@@ -1,7 +1,7 @@
 """Contextual vocabulary trials against the eight public Inkling replies."""
 
 from collections import defaultdict
-from dataclasses import asdict, dataclass
+from dataclasses import asdict
 from pathlib import Path
 import json
 import re
@@ -10,92 +10,8 @@ import torch
 
 from wsm.comparison import plateau_evidence, token_update
 
-DICTIONARY = Path(__file__).resolve().parents[1] / "examples/benchmark/javanese-vocab.tsv"
-
-
-def words(text):
-    return re.findall(r"\w+", text.lower())
-
-
-def discover(cases):
-    pairs = defaultdict(list)
-    for friend in (4, 6):
-        left, right = (words(cases[i]["target"]) for i in (friend, friend + 1))
-        # Only propose one-to-one aligned words. Skip ambiguous middle spans.
-        if len(left) != len(right):
-            left, right = left[:2], right[:2]
-        for old, new in zip(left, right):
-            if old != new and (friend, friend + 1) not in pairs[old, new]:
-                pairs[old, new].append((friend, friend + 1))
-    return pairs
-
-
-def resolve(old, new, scope, proposals):
-    if scope == "global":
-        return list(range(8)), []
-    if scope in ("auto", "krama"):
-        pairs = proposals.get((old, new))
-        if (old, new) == ("simbah", "mbah"):
-            pairs = [(6, 7)]
-        if new == "kulo" and old in {"kula", "aku"}:
-            # The requested spelling shares the public first-person listener contrasts.
-            pairs = proposals.get(("aku", "kula"))
-        if not pairs:
-            raise ValueError("No clear pair. Specify --when R8/R7 (target/control) or --global.")
-        return [i for _, i in pairs], [j for j, _ in pairs]
-    if not re.fullmatch(r"R[1-8](,R[1-8])*/R[1-8](,R[1-8])*", scope):
-        raise ValueError("Use --when R6,R8/R5,R7 or --global")
-    targets, controls = [[int(s[1:])-1 for s in side.split(",")] for side in scope.split("/")]
-    if len(set(targets + controls)) != len(targets + controls) or len(targets) != len(controls):
-        raise ValueError("Each target needs a distinct paired control")
-    return targets, controls
-
-
-def replace_word(text, old, new):
-    match = re.search(r"\s*(?<!\w)(" + re.escape(old) + r")(?!\w)", text, re.I)
-    if match is None:
-        return None
-    start = match.start(1)
-    word = new.capitalize() if text[start].isupper() else new
-    return text[:match.start()], match.group(), text[match.start():start] + word
-
-
-@dataclass
-class Mapping:
-    old: str
-    new: str
-    scope: str
-    targets: list
-    controls: list
-    origin: str
-
-    @property
-    def key(self):
-        return f"{self.old}@{case_ids(self.targets)}"
-
-    @property
-    def label(self):
-        return f"{self.old} → {self.new}"
-
-
-def read_dictionary(path):
-    entries = []
-    for i, line in enumerate(Path(path).read_text(encoding="utf-8").splitlines(), 1):
-        if not line.strip() or line.startswith("#"):
-            continue
-        parts = line.split("\t")
-        if len(parts) not in (2, 3):
-            raise ValueError(f"Line {i} needs source, target and optional scope separated by tabs")
-        entries.append((*parts[:2], parts[2] if len(parts) == 3 else "auto", "dictionary"))
-    return entries
-
-
-def case_ids(indices):
-    return ",".join(f"R{i+1}" for i in indices) or "none"
-
-
-def contains(reply, word):
-    return word.lower() in words(reply)
+from .scope import (DICTIONARY, Mapping, case_ids, contains, discover, mappings,
+                    read_dictionary, replace_word, resolve)
 
 
 def protected(base, result):
@@ -285,23 +201,6 @@ def requested_scope(options):
     raise ValueError("Use --global or --when R8/R7")
 
 
-def mappings(entries, proposals):
-    if not entries:
-        raise ValueError("Provide at least one mapping")
-    result = []
-    for old, new, scope, origin in entries:
-        if not all(re.fullmatch(r"\w+", word) for word in (old, new)) or old.lower() == new.lower():
-            raise ValueError("Use two distinct words")
-        old, new = old.lower(), new.lower()
-        targets, controls = resolve(old, new, scope, proposals)
-        item = Mapping(old, new, scope, targets, controls, origin)
-        for prior in result:
-            if old.lower() == prior.old.lower() and set(targets).intersection(prior.targets):
-                raise ValueError(f"Duplicate or conflicting entries  {prior.label}  {item.label}")
-        result.append(item)
-    return result
-
-
 def observed(row, word):
     return any(w["mapping"] == word["mapping"] and w["case"] == word["case"] and w["generated"]
                for w in row["details"]["words"])
@@ -316,8 +215,9 @@ def method_name(method):
 def summary(row):
     evidence = row["evidence"]
     print(row["id"], method_name(evidence["method"]), "factor", evidence["factor"],
-          "Krama", row["metrics"]["krama"], "Ngoko", row["metrics"]["ngoko"],
-          "Meaning", row["metrics"]["meaning"])
+          "Krama", row["metrics"].get("krama", "unverified"),
+          "Ngoko", row["metrics"].get("ngoko", "unverified"),
+          "Meaning", row["metrics"].get("meaning", "unverified"))
     for change in row["details"]["words"]:
         print(f'  R{change["case"]} {change["mapping"]}  log preference '
               f'{change["original"]:.3f} → {change["margin"]:.3f}  generated {change["generated"]}')

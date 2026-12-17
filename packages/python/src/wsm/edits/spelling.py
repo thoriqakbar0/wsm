@@ -4,11 +4,11 @@ from pathlib import Path
 
 import torch
 
-from inkling_gepa import Comparison
-from inkling_stop import capture_head
-from inkling_vocab import Example, Mapping, combine, replace_word
+from wsm.adapters.inkling import Comparison
+from wsm.edits.stopping import capture_head
+from wsm.edits.vocabulary import Example, Mapping, combine, replace_word
 
-SPELLING = Path(__file__).resolve().parents[1] / "examples/benchmark/javanese-spelling.tsv"
+SPELLING = Path(__file__).resolve().parents[1] / "adapters/javanese-spelling.tsv"
 
 
 def read_pairs(path):

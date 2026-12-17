@@ -1,7 +1,9 @@
 """Python tools for editing, evaluating, and saving model weights."""
 
+from .configuration import open_model as open
+
 __version__ = "0.1.0"
-__all__ = ["Theta", "WeightModel", "execute_program"]
+__all__ = ["Theta", "WeightModel", "execute_program", "open"]
 
 
 def __getattr__(name):

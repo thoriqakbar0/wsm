@@ -206,7 +206,7 @@ class EditSession:
         self, model, evaluate, regions, *, identity, history, target, attempts,
         scales=(1.01, 0.99, 1.02, 0.98), goals=None, limits=None, activity=None,
         cost_limit=None, cost_per_edit=1, cancelled=None, hypothesis="", storage_bytes=1024**3,
-        checkpoint_every=None, checkpoint_ms=None,
+        checkpoint_every=None, checkpoint_ms=None, legacy_identity=None,
     ):
         self.model = model
         self.evaluate = evaluate
@@ -223,6 +223,8 @@ class EditSession:
 
         self.id = uuid4().hex[:12]
         self.identity = identity
+        self._legacy = legacy_identity
+        self._origins = {}
         self.records = []
         self._output = None
         self._busy = self._broken = False
@@ -259,6 +261,9 @@ class EditSession:
         self.parent, self.current = identity, self.baseline
 
         self._past = list(self._history(root))
+        if self._legacy:
+            old = root / "checkpoints" / sha256(self._legacy.encode()).hexdigest()
+            self._copy_names(old)
         self.folder = root / self.id
         self.folder.mkdir(mode=0o700)
         _write(self.folder / "session.json", dict(
@@ -332,8 +337,8 @@ class EditSession:
             raise ValueError("Corrupt packed checkpoint")
         result["checkpoint"] = trigger
 
-    def _digest(self, entries):
-        payload = json.dumps([self.identity, entries], sort_keys=True)
+    def _digest(self, entries, identity=None):
+        payload = json.dumps([identity or self.identity, entries], sort_keys=True)
         return sha256(payload.encode()).hexdigest()
 
     def _lookup(self, ref):
@@ -346,7 +351,7 @@ class EditSession:
         row = next((r for r in self.history() if r["id"] == ref), None)
         if not row or row["status"] != "completed" or not row.get("patch"):
             raise ValueError("No verified recovery data for this attempt. Check history.")
-        if self._digest(row["patch"]) != row["result_id"]:
+        if self._digest(row["patch"], self._origins.get(ref)) != row["result_id"]:
             raise ValueError("Invalid recovery manifest")
         return row
 
@@ -448,14 +453,24 @@ class EditSession:
         if any(not _number(v) for v in self.goals.values()):
             raise ValueError("Goals must be finite")
 
+    def _copy_names(self, old):
+        for path in old.glob("*.json"):
+            dest = self.names / path.name
+            if not dest.exists():
+                _write(dest, json.loads(path.read_text()))
+
     def _history(self, root):
         for path in sorted(root.glob("*/session.json")):
             info = json.loads(path.read_text())
-            if info["identity"] != self.identity or info["target"] != self.target:
+            if not info["identity"] or info["identity"] not in (self.identity, self._legacy):
+                continue
+            if info["target"] != self.target:
                 continue
             if info["baseline"]["metrics"] != self.baseline["metrics"]:
                 continue
-            yield from read_attempts(path.parent)
+            for attempt in read_attempts(path.parent):
+                self._origins[attempt["id"]] = info["identity"]
+                yield attempt
 
     def _weight(self, region):
         import torch

@@ -12,6 +12,17 @@ def parser():
     root = argparse.ArgumentParser(prog="wsm", description="Edit model weights with trusted Python. No command opens the TUI.")
     root.add_argument('--version', action='version', version=f'wsm {__version__}')
     commands = root.add_subparsers(dest='command')
+    opening = commands.add_parser("open", help="Open a local model or wsm.toml session")
+    opening.add_argument("model", nargs="?", type=Path)
+    for name in ("history", "judge", "legacy-scripts"):
+        opening.add_argument("--" + name, type=Path)
+    for name in ("attempts", "regions", "capture-mib", "trace-passes", "storage-mib", "checkpoint-every"):
+        opening.add_argument("--" + name, type=int)
+    opening.add_argument("--checkpoint-ms", type=float)
+    opening.add_argument("--adapter")
+    opening.add_argument("--capture", choices=("auto", "replay", "full"))
+    opening.add_argument("--probe", action="store_true", help="Try the highest-ranked region and exit")
+    opening.add_argument("--refine", type=int)
     execute = commands.add_parser('execute', help='Execute a trusted Python file defining edit(model)')
     execute.add_argument('program', type=Path)
     execute.add_argument('--model', type=Path, required=True)
@@ -60,6 +71,12 @@ def parser():
 def main(argv=None):
     args = parser().parse_args(argv)
     try:
+        if args.command == "open":
+            from .session_tui import run
+            options = vars(args).copy()
+            options.pop("command")
+            run(**options)
+            return 0
         if args.command == "benchmark":
             from .benchmark import preflight, regrade, run
             from .benchmark_report import markdown, report
@@ -115,6 +132,9 @@ def main(argv=None):
         print(json.dumps({'error': {'code': 'interrupted', 'message': message}}), file=sys.stderr)
         return 130
     except (Exception, SystemExit) as error:
+        if args.command == "open":
+            print(f"Cannot open session. {error}", file=sys.stderr)
+            return 1
         print(json.dumps({'error': {'code': getattr(error, 'code', 'execution_error'),
                                     'type': type(error).__name__, 'message': str(error)}}), file=sys.stderr)
         return 1

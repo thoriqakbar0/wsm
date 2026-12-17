@@ -1,13 +1,12 @@
-"""Bounded, offline Inkling comparison. Requires gepa==0.1.4 and inkling_probe's stack.
+"""Bounded, offline Inkling comparison. Requires gepa==0.1.4 and the Inkling extra.
 
-Run scripts/inkling_gepa.py BASE LOCAL_JUDGE NEW_DIRECTORY --seconds N.
+Run -m examples.inkling.search BASE LOCAL_JUDGE NEW_DIRECTORY --seconds N.
 The judge must be the local Qwen3 4B Instruct 2507 snapshot. No network calls,
 training, automatic selection, or checkpoint export.
 """
 
 import argparse
 from contextlib import contextmanager
-import hashlib
 from itertools import product
 import json
 from pathlib import Path
@@ -18,12 +17,12 @@ from gepa.optimize_anything import EngineConfig, GEPAConfig, ReflectionConfig, o
 import torch
 from transformers import AutoTokenizer
 
-from inkling_judge import FACTS, LISTENERS, RULES, LocalJudge, score
-from inkling_packed import load_model
-from inkling_probe import CASES, DIRECT, LIMIT, WEIGHT, _save
+from wsm.adapters.judge import FACTS, LISTENERS, RULES, LocalJudge, score
+from wsm.adapters.inkling import CASES, DIRECT, LIMIT, WEIGHT, Comparison, LAYERS
+from wsm.history import fingerprint
+from .probe import _save
 from wsm.editing import WeightModel
 
-LAYERS = (12, 8, 16, 20, 22)
 STARTS = (0, 576, 1152, 1728, 2296)
 SCALES = (1.01, 0.99, 1.02, 0.98, 1.04, 0.96)
 HYPOTHESIS = "Small changes to attention output rows may reduce repetition and improve register."
@@ -68,42 +67,6 @@ def temporary_edit(handle, text):
         rows.copy_(original[start:start + 8])
         if not torch.equal(original.view(torch.uint8), weight.view(torch.uint8)):
             raise RuntimeError("Projection did not return to the original bytes")
-
-
-class Comparison:
-    def __init__(self, model, judge, cases):
-        self.model = model
-        self.judge = judge
-        self.cases = cases
-        chats = [[{"role": "user", "content": c["prompt"]}] for c in cases]
-        tokenizer = model.tokenizer
-        texts = tokenizer.apply_chat_template(
-            chats, tokenize=False, reasoning_effort="none", add_generation_prompt=True,
-        )
-        tokenizer.padding_side = "left"
-        tokenizer.pad_token = "<|endoftext|>"
-        self.inputs = tokenizer(
-            [t + DIRECT for t in texts], add_special_tokens=False, padding=True,
-            return_tensors="pt", return_token_type_ids=False,
-        ).to(model.device)
-        self.stop = model.model.generation_config.eos_token_id
-        if self.stop != tokenizer.convert_tokens_to_ids("<|content_model_end_sampling|>"):
-            raise ValueError("Stop token mismatch")
-
-    @torch.no_grad()
-    def generate(self):
-        output = self.model.model.generate(
-            **self.inputs, do_sample=False, max_new_tokens=LIMIT, use_cache=True,
-        )
-        width = self.inputs.input_ids.shape[1]
-        return [row[:row.index(self.stop) + 1] if self.stop in row else row
-                for row in output[:, width:].tolist()]
-
-    def assess(self, tokens):
-        replies = self.model.tokenizer.batch_decode(tokens, skip_special_tokens=True)
-        grades = self.judge.grade(self.cases, replies)
-        return dict(tokens=tokens, replies=replies, grades=grades, **score(grades),
-                    truncated=[row[-1] != self.stop for row in tokens])
 
 
 def options(parent, tried, rng):
@@ -225,18 +188,8 @@ class Search:
                           evaluator=self.evaluate, config=config)
 
 
-def fingerprint(folder):
-    digest = hashlib.sha256()
-    for path in sorted(folder.iterdir()):
-        if path.suffix not in (".safetensors", ".json", ".jinja"):
-            continue
-        with path.open("rb") as stream:
-            digest.update(path.name.encode())
-            digest.update(hashlib.file_digest(stream, "sha256").digest())
-    return digest.hexdigest()
-
-
 def main():
+    from wsm.adapters.packed import load_model
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("base", type=Path)
     parser.add_argument("judge", type=Path)

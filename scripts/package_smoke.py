@@ -14,7 +14,8 @@ import importlib.util
 import sys
 import wsm
 from wsm import Theta, WeightModel, execute_program
-assert set(wsm.__all__) == {'Theta', 'WeightModel', 'execute_program'}
+assert set(wsm.__all__) == {'Theta', 'WeightModel', 'execute_program', 'open'}
+assert callable(wsm.open)
 assert callable(execute_program)
 assert 'torch' not in sys.modules
 assert 'transformers' not in sys.modules

@@ -3,7 +3,7 @@
 Run from the repository root with a local base snapshot and a new output directory.
 Tested with PyTorch 2.14.1, Triton 3.8.0, Transformers 5.27.1 and safetensors 0.8.0.
 
-    PYTHONPATH=packages/python/src python scripts/inkling_probe.py SNAPSHOT OUTPUT
+    python -m examples.inkling.probe SNAPSHOT OUTPUT
 """
 
 import argparse
@@ -14,10 +14,7 @@ import torch
 
 from wsm.editing import WeightModel
 
-CASES = Path(__file__).resolve().parents[1] / "examples/benchmark/javanese-public.json"
-WEIGHT = "model.language_model.layers.12.self_attn.o_proj.linear.weight"
-DIRECT = "<|message_model|><|content_text|>"
-LIMIT = 96
+from wsm.adapters.inkling import CASES, DIRECT, LIMIT, WEIGHT
 
 
 def prompts():
@@ -108,7 +105,7 @@ def _prompt(tokenizer, case, device):
 def main():
     from transformers import AutoTokenizer
 
-    from inkling_packed import load_model
+    from wsm.adapters.packed import load_model
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("snapshot", type=Path)
