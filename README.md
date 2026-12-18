@@ -1,6 +1,6 @@
 # WSM (Weight Space Mods)
 
-WSM lets you try a change to model weights, compare replies, and restore the original weights. Use it from Python, the terminal, or a coding agent.
+WSM lets you edit model weights, replay the same prompts and see which replies changed. Restore the original weights from Python, the terminal or a coding agent.
 
 - **Curious what worked?** [Read the Inkling experiment traces](docs/experiments.md) without downloading a model.
 - **Have an Inkling Small snapshot?** [Try a reversible vocabulary edit](#try-an-inkling-small-edit) and replay a saved attempt.
@@ -26,11 +26,12 @@ output filesystem that supports `RENAME_NOREPLACE`. Check the
 
 ## What we tried on Inkling Small
 
-We asked Inkling to tell a grandparent “I’ve eaten” in Javanese. Could we
-change the wording, stop after one message, and keep the reply to a friend
-unchanged? The [meal trace](examples/inkling/traces/meal.json) shows why
-we needed two edits. We ran inference on one NVIDIA RTX 5090. You can
-inspect the saved traces on a CPU.
+“I’ve eaten” is *aku wis mangan* in the casual Javanese you might use
+with a friend. For a grandparent, we wanted the more respectful
+*kulo sampun nedha*. Could we change one reply and keep the other intact?
+
+We used WSM on one NVIDIA RTX 5090. The [meal trace](examples/inkling/traces/meal.json)
+shows why two edits that produced the same first line gave different results.
 
 | Weights | First line of the grandparent reply (R8) | How the reply ended |
 | --- | --- | --- |
@@ -39,9 +40,13 @@ inspect the saved traces on a CPU.
 | Plus the end-token row | “Mbah, kulo sampun nedha.” | Emitted the end token immediately after the quote. |
 
 The [published checkpoint](https://huggingface.co/thoristhor/inkling-small-javanese-wsm)
-kept all seven other public replies identical, including the friend’s reply.
-The local judge passed one of two polite-register cases. These prompts
-guided the edits, so we still need evidence on unseen requests.
+kept the other seven replies unchanged. That includes the friend’s message
+and the note to a teacher, which still failed the local judge’s Krama check.
+The prompts guided the edit. We haven’t tested it on unseen requests.
+
+Read [I tried to teach an AI when to be polite](https://ta-0.com/blog/making-inkling-sound-javanese)
+for the story, or [replay the checkpoint](docs/inkling.md#reproduce-the-grandparent-reply)
+on a CUDA host. You can inspect all six traces without a GPU.
 
 The [experiment log](docs/experiments.md) also covers the
 [100 attention edits](examples/inkling/traces/search.csv) that earned no
