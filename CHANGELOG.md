@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The homepage now shows Inkling Small’s Javanese reply and links to the [published checkpoint](https://huggingface.co/thoristhor/inkling-small-javanese-wsm) and [reproduction guide](https://wsm.ta-0.com/docs/inkling/).
+
 - Open Inkling Small with `wsm.open(path)` or `wsm open PATH`. Preview and test preferences, replay results and attach feedback without a judge. The installed commands replace the Inkling scripts. See the Python README for old history recovery.
 
 - Try `mangga` → `monggo` on polite Javanese replies with `vocab spell`. Compare the results with Indonesian fruit references and the eight existing public replies.

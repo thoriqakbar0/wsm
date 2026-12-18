@@ -136,3 +136,16 @@ test('defer the texture on phones and when motion is reduced', async ({
     '0.5',
   );
 });
+
+test('follow the recorded Inkling reply to the guide and model', async ({ page }) => {
+  await page.goto('/');
+  const demo = page.getByRole('region', { name: 'Inkling Small in Javanese' });
+  await expect(demo).toContainText('“Mbah, kulo sampun nedha.”');
+  await expect(demo.getByRole('link', { name: 'Model on Hugging Face' })).toHaveAttribute(
+    'href',
+    'https://huggingface.co/thoristhor/inkling-small-javanese-wsm',
+  );
+  await demo.getByRole('link', { name: 'Reproduce the reply' }).click();
+  await expect(page).toHaveURL('/docs/inkling/');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Inkling Small sessions');
+});

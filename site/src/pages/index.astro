@@ -13,13 +13,15 @@ const agentPrompt = readme
   ?.match(/^```text\r?\n([\s\S]*?)\r?\n```/m)?.[1];
 if (!agentPrompt) throw new Error('Missing coding agent prompt in README.md');
 const description =
-  'Edit local model weights with Python or a coding agent. WSM compares the original and edited models on the same prompts and saves a standalone checkpoint.';
+  'Try reversible weight edits with Python or the WSM CLI. ' +
+  'Inspect the Inkling Small Javanese checkpoint and replay a recorded reply.';
 ---
 
 <DocsLayout
   title="Weight Space Mods"
   description={description}
   headings={[
+    { depth: 2, slug: 'inkling', text: 'Inkling Small' },
     { depth: 2, slug: 'why-wsm', text: 'Why WSM' },
     {
       depth: 2,
@@ -38,11 +40,11 @@ const description =
       <p class="identity-line">Weight Space Mods</p>
       <h1 id="hero-title">
         Edit model weights
-        <br /> with a coding agent.
+        <br /> and test the reply.
       </h1>
       <p class="lead">
-        WSM is a Python SDK for local models. Compare scores before and after
-        each edit, then save the result as a standalone checkpoint.
+        Use Python or the CLI to change local model weights. Try an edit,
+        check what else changed, and restore the original weights.
       </p>
       <div class="landing-actions">
         <a class="button primary" href="/docs/quickstart/">
@@ -59,27 +61,62 @@ const description =
 
     <EditPreview />
 
+    <section aria-labelledby="inkling">
+      <h2 id="inkling">Inkling Small in Javanese</h2>
+      <p>
+        We changed six rows in the model’s output layer to answer a
+        grandparent politely and stop after one message. Here’s the reply
+        from the saved checkpoint.
+      </p>
+      <div class="reply-example">
+        <span>Prompt · R8</span>
+        <p lang="jv">Tulung gawekna pesen kanggo simbahku yen aku wis mangan.</p>
+        <span>Edited reply</span>
+        <p lang="jv">“Mbah, kulo sampun nedha.”</p>
+      </div>
+      <p>
+        The model stopped at the closing quote. After reloading, it reproduced
+        the saved edit’s tokens on eight public prompts and four controls.
+        Only one of two polite-register cases passed the local judge.
+      </p>
+      <div class="landing-actions">
+        <a href="/docs/inkling/">
+          Reproduce the reply <Icon name="arrow" size={16} />
+        </a>
+        <a href="https://huggingface.co/thoristhor/inkling-small-javanese-wsm">
+          Model on Hugging Face <Icon name="external" size={15} />
+        </a>
+      </div>
+    </section>
+
     <section aria-labelledby="why-wsm">
       <h2 id="why-wsm">Why WSM</h2>
       <p>
-        Suppose an edit makes your model more likely to say “Hello!” after a
-        greeting. What happens to its French translations? WSM lets you check
-        both sets of examples after every edit.
+        Can you change a polite invitation from “Mangga” to “Monggo” while
+        keeping the Indonesian word for mango intact? In a separate experiment,
+        both fruit replies stayed the same, but the model also changed other
+        words in the invitations. We left that edit out of the checkpoint.
       </p>
       <p>
-        Write the edit yourself or ask a coding agent to try one. Save the
-        function above as <code>edit.py</code> and run it with{' '}
-        <a href="/docs/coding/">
-          <code>wsm execute</code>
-        </a>
-        . Each successful run keeps the checkpoint and a <code>run.json</code>{' '}
-        receipt together.
+        With the current <a href="https://github.com/thoriqakbar0/wsm">source checkout</a>,
+        open a local Inkling Small snapshot and preview which prompts an edit
+        would affect. The preview runs without loading the weights.
       </p>
+      <Code
+        themes={codeThemes}
+        code={`import wsm
+
+with wsm.open("./inkling") as model:
+    plan = model.prefer("monggo", over="mangga", dry_run=True)
+    print(plan["targets"], plan["controls"])`}
+        lang="python"
+      />
       <p>
-        For repeated trials, the{' '}
-        <a href="/docs/benchmark/">benchmark workflow</a> fixes the inputs,
-        keeps each grade, and lets you compare runs offline. Comparing arbitrary
-        checkpoints and undoing edits are still planned.
+        For an interactive session, run <code>wsm open ./inkling</code>.
+        Use <code>history</code> to find an attempt, <code>use</code> with its
+        ID to recover it, and <code>use original</code> to restore the starting
+        weights. See the <a href="/docs/cli/">CLI commands</a> or compare
+        repeated trials with the <a href="/docs/benchmark/">benchmark workflow</a>.
       </p>
     </section>
 
@@ -91,7 +128,7 @@ const description =
         testing how the model responds.
       </p>
       <p>
-        At the default scale, multiplying by <code>0.95</code> moves the first
+        In the slider example above, multiplying by <code>0.95</code> moves the first
         16 values of a normalization tensor 5% closer to zero. Even this small
         edit can change answers on unrelated prompts. Keep a set of examples
         that test what you want to preserve.
@@ -351,6 +388,27 @@ model.save("/path/to/new-checkpoint")`}
     font: inherit;
     min-height: 36px;
     color: var(--accent);
+  }
+  .reply-example {
+    margin-block: 20px;
+    padding: clamp(16px, 3cqi, 24px);
+    background: var(--subtle);
+    border-inline-start: 3px solid var(--accent);
+    border-radius: var(--radius);
+  }
+  .reply-example span {
+    color: var(--muted);
+    font: 600 0.78rem/1.5 var(--terminal-font);
+  }
+  .landing .reply-example p {
+    margin: 4px 0 18px;
+  }
+  .landing .reply-example p:last-child {
+    margin-bottom: 0;
+    color: var(--accent);
+    font-size: clamp(1.1rem, 3.2cqi, 1.6rem);
+    font-weight: 600;
+    line-height: 1.4;
   }
   .results {
     margin: 24px 0;
