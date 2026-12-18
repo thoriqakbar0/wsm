@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.1 - 2026-12-18
+
 - The README now covers all five CLI commands, a GPU-free preview and the research question behind WSM.
 
 - Compare the three Inkling replies on the homepage and in the README. The [research note](https://ta-0.com/blog/making-inkling-sound-javanese) explains how we edited the model on one RTX 5090.

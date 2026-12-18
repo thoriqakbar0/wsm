@@ -2,7 +2,7 @@
 
 from .configuration import open_model as open
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 __all__ = ["Theta", "WeightModel", "execute_program", "open"]
 
 
