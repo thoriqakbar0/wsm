@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The README now covers all five CLI commands, a GPU-free preview and the research question behind WSM.
+
 - Compare the three Inkling replies on the homepage and in the README. The [research note](https://ta-0.com/blog/making-inkling-sound-javanese) explains how we edited the model on one RTX 5090.
 
 - The homepage now shows Inkling Small’s Javanese reply and links to the [published checkpoint](https://huggingface.co/thoristhor/inkling-small-javanese-wsm) and [reproduction guide](https://wsm.ta-0.com/docs/inkling/).

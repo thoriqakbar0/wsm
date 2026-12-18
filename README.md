@@ -2,6 +2,7 @@
 
 WSM lets you edit model weights, replay the same prompts and see which replies changed. Restore the original weights from Python, the terminal or a coding agent.
 
+- **Using the terminal?** [Explore the CLI](#command-line-workflows) and preview an edit without a GPU.
 - **Curious what worked?** [Read the Inkling experiment traces](docs/experiments.md) without downloading a model.
 - **Have an Inkling Small snapshot?** [Try a reversible vocabulary edit](#try-an-inkling-small-edit) and replay a saved attempt.
 - **Starting without a model?** [Edit a tiny local fixture](#modify-weights-with-python) and save a standalone checkpoint.
@@ -24,7 +25,52 @@ To save a checkpoint, use Linux with a C library that exposes `renameat2` and an
 output filesystem that supports `RENAME_NOREPLACE`. Check the
 [checkpoint requirements](docs/coding.md#checkpoint-requirements) before running an edit that saves.
 
+## Command-line workflows
+
+Run `wsm` to open the editing terminal or choose a command below.
+
+| Command | What you can do |
+| --- | --- |
+| `wsm open ./inkling` | Inspect a local snapshot, trace replies, try edits and recover previous attempts. |
+| `wsm execute` | Run a trusted Python edit on a local model, compare before and after scores and save a checkpoint with a [run receipt](docs/coding.md). |
+| `wsm tui` | Open the interactive Python editing terminal. |
+| `wsm benchmark` | [Compare](docs/benchmark.md) the unchanged model, a scripted edit and an editing policy on the same tasks. |
+| `wsm trial` | Check an [experimental agent trial](docs/trials.md) offline with `preflight`, launch a paid Modal run with `run` or inspect its journal with `view`. |
+
+With a local Inkling Small snapshot at `./inkling`, run `wsm open ./inkling`.
+Try these commands at the `wsm>` prompt with the base package. No GPU or
+weight loading is needed for this preview.
+
+```
+inspect
+prefer monggo over mangga --dry-run
+history
+quit
+```
+
+The preview lists the Javanese prompts to change and Indonesian prompts
+where *mangga* means mango. It spends zero edit attempts.
+
+For inference, install the Inkling extra on a CUDA host. To see the edited
+R8 reply, [open the six-row checkpoint](docs/inkling.md#reproduce-the-grandparent-reply).
+
+| At the prompt | What to look for |
+| --- | --- |
+| `replies` | Compare the friend (R7) and grandparent (R8) messages. |
+| `trace R8` or `trace krama` | Inspect one reply or compare ordinary prompts with explicit requests for polite Javanese. |
+| `prefer monggo over mangga` | Try the spelling change. WSM restores the parent weights after the attempt. |
+| `verify` | Check whether the recorded tokens replay exactly. |
+| `history`, then `use SESSION/ATTEMPT` | Reopen an edit by ID. Use `use original` to return to the starting weights. |
+
+See [CLI commands](docs/cli.md) for examples and dependencies. Run
+`wsm execute --help` for flags. Editing scripts run with your permissions.
+
 ## What we tried on Inkling Small
+
+Inspired by [Sparks of Weight-Space Programming](https://rikiyat.github.io/blog/weight-space-programming/),
+we built WSM to test when direct weight edits could be a practical alternative
+to fine-tuning or reinforcement learning. Here we tested a six-row change.
+We haven’t compared it with either training method yet.
 
 “I’ve eaten” is *aku wis mangan* in the casual Javanese you might use
 with a friend. For a grandparent, we wanted the more respectful
@@ -200,10 +246,6 @@ Evaluation measures target-token negative log likelihood. The synthetic model
 demonstrates the editing and save workflow.
 
 Python editing files run with your process permissions and are not sandboxed. Read [Modify weights with Python](docs/coding.md) for API details, execution permissions, and the Modal demonstration.
-
-## Command-line workflows
-
-Use the [Python editing guide](docs/coding.md) for trusted editing files and the [benchmark guide](docs/benchmark.md) for experimental evaluation campaigns.
 
 ## Use WSM with a coding agent
 
