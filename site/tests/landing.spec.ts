@@ -140,6 +140,19 @@ test('defer the texture on phones and when motion is reduced', async ({
 test('follow the recorded Inkling reply to the guide and model', async ({ page }) => {
   await page.goto('/');
   const demo = page.getByRole('region', { name: 'Inkling Small in Javanese' });
+  await expect(demo).toContainText('“Simbah, aku wis mangan.”');
+  await expect(demo.getByText('“Mbah, kulo sampun nedha.”')).toHaveCount(2);
+  await expect(demo).toContainText('repeated until the 96-token limit');
+  await expect(demo).toContainText('stopped at token 13');
+  const essay = demo.getByRole('link', { name: 'I tried to make Inkling sound Javanese' });
+  await expect(essay).toHaveAttribute(
+    'href',
+    'https://ta-0.com/blog/making-inkling-sound-javanese',
+  );
+  await expect(demo.getByRole('link', { name: 'experiment traces' })).toHaveAttribute(
+    'href',
+    '/docs/experiments/',
+  );
   await expect(demo).toContainText('“Mbah, kulo sampun nedha.”');
   await expect(demo.getByRole('link', { name: 'Model on Hugging Face' })).toHaveAttribute(
     'href',

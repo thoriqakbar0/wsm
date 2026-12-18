@@ -17,6 +17,7 @@ export const GET: APIRoute = async () => {
       href: '/',
       text:
         'Inkling Small Javanese checkpoint, reversible edits, wsm open and model.prefer. ' +
+        'I tried to make Inkling sound Javanese, Krama, R8 and the end token. ' +
         'Edit model weights with a coding agent. Preview a tensor edit with the weight scale ' +
         'slider, copy a Python example or use the agent prompt. WeightModel and execute_program ' +
         'provide weight access, baseline and candidate scores, and saved checkpoints. Experimental Tinker ' +

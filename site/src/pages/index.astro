@@ -64,20 +64,35 @@ const description =
     <section aria-labelledby="inkling">
       <h2 id="inkling">Inkling Small in Javanese</h2>
       <p>
-        We changed six rows in the model’s output layer to answer a
-        grandparent politely and stop after one message. Here’s the reply
-        from the saved checkpoint.
+        How would you say “I’ve eaten” to a friend? What changes when
+        you’re writing to a grandparent? Inkling Small used the casual
+        <em lang="jv">aku wis mangan</em> for a grandparent. We edited its
+        weights to get one polite message while keeping the friend’s reply intact.
+        Here’s the first line from each run.
       </p>
       <div class="reply-example">
         <span>Prompt · R8</span>
         <p lang="jv">Tulung gawekna pesen kanggo simbahku yen aku wis mangan.</p>
-        <span>Edited reply</span>
+        <span>Original · hit the 96-token limit</span>
+        <p lang="jv">“Simbah, aku wis mangan.”</p>
+        <span>Five rows · repeated until the 96-token limit</span>
+        <p lang="jv">“Mbah, kulo sampun nedha.”</p>
+        <span>Six rows · stopped at token 13</span>
         <p lang="jv">“Mbah, kulo sampun nedha.”</p>
       </div>
       <p>
-        The model stopped at the closing quote. After reloading, it reproduced
-        the saved edit’s tokens on eight public prompts and four controls.
-        Only one of two polite-register cases passed the local judge.
+        The sixth row made the end token win after the closing quote.
+        Four prompts asking for two messages kept both lines. The other
+        seven public replies stayed unchanged, including the message to a
+        teacher that still failed the Krama check.
+      </p>
+      <p>
+        Read the research note
+        <a href="https://ta-0.com/blog/making-inkling-sound-javanese">
+          I tried to make Inkling sound Javanese
+        </a>
+        or inspect the
+        <a href="/docs/experiments/">experiment traces</a> without loading the model.
       </p>
       <div class="landing-actions">
         <a href="/docs/inkling/">
