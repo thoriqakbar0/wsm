@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Compare the original, five-row and six-row replies on the homepage and follow the [research note](https://ta-0.com/blog/making-inkling-sound-javanese) to the stopping experiment.
+- Compare the original, five-row and six-row replies on the homepage and read how we edited Inkling on one RTX 5090 in the [research note](https://ta-0.com/blog/making-inkling-sound-javanese) to the stopping experiment.
 
 - The homepage now shows Inkling Small’s Javanese reply and links to the [published checkpoint](https://huggingface.co/thoristhor/inkling-small-javanese-wsm) and [reproduction guide](https://wsm.ta-0.com/docs/inkling/).
 

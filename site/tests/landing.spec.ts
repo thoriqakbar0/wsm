@@ -144,7 +144,7 @@ test('follow the recorded Inkling reply to the guide and model', async ({ page }
   await expect(demo.getByText('“Mbah, kulo sampun nedha.”')).toHaveCount(2);
   await expect(demo).toContainText('repeated until the 96-token limit');
   await expect(demo).toContainText('stopped at token 13');
-  const essay = demo.getByRole('link', { name: 'I tried to make Inkling sound Javanese' });
+  const essay = demo.getByRole('link', { name: 'I tried to teach an AI when to be polite' });
   await expect(essay).toHaveAttribute(
     'href',
     'https://ta-0.com/blog/making-inkling-sound-javanese',
