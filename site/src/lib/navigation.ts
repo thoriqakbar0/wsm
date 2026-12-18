@@ -3,6 +3,7 @@ export const navigation = [
   { title: 'Get started', pages: [
     { title: 'Introduction', href: '/' },
     { title: 'Quickstart', href: '/docs/quickstart/' },
+    { title: 'Inkling Small', href: '/docs/inkling/' },
     { title: 'Python editing', href: '/docs/coding/' },
   ] },
   { title: 'Reference', pages: [

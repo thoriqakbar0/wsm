@@ -1,16 +1,10 @@
 # WSM (Weight Space Mods)
 
-WSM is an AI harness for modding model weights. An AI agent writes Python edits, runs them against a model, and uses evaluation results to choose its next experiment. WSM provides access to the weights and records the edits, evaluations, and saved checkpoints.
+WSM lets you try a change to model weights, compare replies, and restore the original weights. Use it from Python, the terminal, or a coding agent.
 
-For example, an agent can change a group of weights, test the changed model, and inspect earlier attempts before deciding what to try next. The Python SDK provides the editing operations used in that loop. Finding changes that reliably improve a model remains a research goal.
-
-## Current direction
-
-WSM's goal is to make weight-space editing easier for others to use. The first priority is a reproducible edit-and-evaluate workflow, so others can rerun an experiment and inspect how an edit affected the model.
-
-The SDK already supports evaluation before and after an edit and checkpoint export. The experimental [benchmark workflow](docs/benchmark.md) adds frozen inputs, retained grades, and offline reports. These are the foundation for the current work, not evidence of reliable model improvement.
-
-Easier checkpoint comparison and recovery are planned next. Existing baseline comparisons and saved checkpoints provide building blocks. A workflow for comparing saved checkpoints and recovering from an unwanted edit remains planned work.
+- **Have an Inkling Small snapshot?** [Try a reversible vocabulary edit](#try-an-inkling-small-edit) and replay a saved attempt.
+- **Starting without a model?** [Edit a tiny local fixture](#modify-weights-with-python) and save a standalone checkpoint.
+- **Working with an agent?** [Copy a bounded experiment prompt](#use-wsm-with-a-coding-agent) for trusted Python edits.
 
 ## Install WSM
 
@@ -20,7 +14,7 @@ Use Python 3.12 or later. From the repository root, create a virtual environment
 uv venv --python 3.12 .venv
 . .venv/bin/activate
 uv pip install -e packages/python
-python -c 'from wsm import WeightModel, execute_program'
+wsm --help
 ```
 
 The core package has no third-party runtime dependencies. Model editing and experimental agent trials require optional dependencies.
@@ -28,6 +22,64 @@ The core package has no third-party runtime dependencies. Model editing and expe
 To save a checkpoint, use Linux with a C library that exposes `renameat2` and an
 output filesystem that supports `RENAME_NOREPLACE`. Check the
 [checkpoint requirements](docs/coding.md#checkpoint-requirements) before running an edit that saves.
+
+## Try an Inkling Small edit
+
+The [Javanese Inkling Small checkpoint](https://huggingface.co/thoristhor/inkling-small-javanese-wsm)
+contains a six-row edit for a polite reply to a grandparent. On the public
+meal prompt, the model said “Mbah, kulo sampun nedha.” and stopped. This
+is one tested example. [Reproduce the reply](docs/inkling.md) or try the
+separate spelling experiment below.
+
+With the original Inkling Small snapshot at `./inkling`, preview a spelling preference
+using the base package. The preview reads the model configuration and shows
+the target prompts and protected controls without loading weights or spending
+an edit attempt.
+
+```sh
+python -m examples.inkling.main ./inkling
+```
+
+For inference, install the Inkling extra on a CUDA host and open the snapshot.
+
+```sh
+uv pip install -e 'packages/python[inkling]'
+wsm open ./inkling
+```
+
+At the WSM prompt, try one edit and replay the result.
+
+```
+prefer monggo over mangga --dry-run
+prefer monggo over mangga
+verify
+history
+quit
+```
+
+The same workflow is available in Python.
+
+```python
+import wsm
+
+with wsm.open("./inkling") as model:
+    trial = model.prefer("monggo", over="mangga")
+    if trial["ids"]:
+        model.verify()
+        print(trial["ids"][-1])
+```
+
+The edit restores its parent weights after each attempt. `verify` replays the
+candidate and checks its tokens. **A reproducible edit can still fail its goal.**
+In our run, both invitations began with “Monggo” and the two Indonesian fruit
+replies stayed unchanged. Later words in the invitations also changed, so the
+exact replacement check failed.
+
+History defaults to `.wsm/history`. Reopen the same model and history, then
+use `use SESSION/ATTEMPT` with an ID from `history` to recover an edit.
+Without a local judge, meaning, register and naturalness remain unassessed.
+See the [Inkling guide](packages/python/README.md#inkling-small) for judge
+discovery, tracing, named checkpoints and recovery of older sessions.
 
 ## Modify weights with Python
 
@@ -141,10 +193,19 @@ The [Jupyter and marimo examples](examples/notebooks/README.md) include uv setup
 
 ## Python API
 
-The supported Python API consists of `WeightModel`, `Theta`, and `execute_program`. Install the optional `theta` extra (`uv pip install -e 'packages/python[theta]'`) to encode a `WeightModel` into a local [Theta](https://weightspacelabs.ai/theta/) snapshot's latent space, edit the latents, and decode them back into float32 weights. WSM no longer includes search, sessions, prompt harnesses, or the local Tinker bridge. It does not support existing experiment bundles.
+| Entry point | Use it to |
+| --- | --- |
+| `wsm.open` | Inspect an Inkling Small snapshot, try preferences and recover saved edits. |
+| `WeightModel` | Load a snapshot, edit tensors, evaluate cases and save weights. |
+| `execute_program` | Run a trusted Python edit and record its evaluations. |
+| `Theta` | Encode weights into a local [Theta](https://weightspacelabs.ai/theta/) latent space and decode edited latents. Install `packages/python[theta]` first. |
 
 See the [architecture](docs/architecture.md) and [research limitations](docs/research.md).
 
 ## Contributing
 
-Use the [contributor verification guide](CONTRIBUTING.md) to run the Python, site, and notebook checks.
+On pushes to `main` and pull requests, Python changes trigger syntax and
+wheel smoke checks. Site changes trigger Astro and command spelling checks.
+Run the full Python matrix, notebooks or browser tests manually from
+**GitHub Actions → Run workflow**. The [contributor guide](CONTRIBUTING.md)
+lists the local commands and workflow names.

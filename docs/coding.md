@@ -1,5 +1,10 @@
 # Modify weights with Python
 
+For reversible vocabulary trials on Inkling Small, use
+[`wsm.open()` and `model.prefer()`](inkling.md#try-one-edit-in-python).
+The workflow below gives you direct access to tensors on a supported dense
+model and saves a standalone checkpoint.
+
 Write a Python file that defines a synchronous `edit(model)`. The model exposes named PyTorch tensors through `model.weights`. If the edit returns an awaitable, generator, or async generator, execution records a failure in `run.json` without publishing a checkpoint.
 
 ```python

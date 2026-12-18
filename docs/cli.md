@@ -10,6 +10,32 @@ uv pip install -e 'packages/python[editing]'
 wsm --help
 ```
 
+## Open an Inkling Small session
+
+Use a local snapshot and a CUDA host for inference. The base package can
+inspect configuration, preview a preference and read saved history.
+
+```sh
+uv pip install -e 'packages/python[inkling]'
+wsm open ./inkling
+```
+
+| At the prompt | What happens |
+| --- | --- |
+| `inspect` | Show settings and their sources. |
+| `replies` | Generate and list the public replies. |
+| `trace R8` | Inspect activity for the grandparent reply. |
+| `prefer monggo over mangga --dry-run` | Preview the target and control prompts. |
+| `prefer monggo over mangga` | Try one edit and restore the parent. |
+| `verify` | Replay the latest preference or active parent. |
+| `history` | List attempt IDs, outcomes and feedback. |
+| `use original` | Restore the starting weights. |
+| `quit` | Close the session. |
+
+Use `wsm open --help` for configuration and limits. Follow the
+[Inkling walkthrough](inkling.md) to check the published model or reopen
+a previous edit.
+
 ## Execute a local edit
 
 Use a local Hugging Face causal-language-model snapshot with tokenizer files,

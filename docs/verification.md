@@ -6,6 +6,17 @@ The model tests create a tiny local model, edit its tensors, save and reload che
 
 The optional [Modal proof](coding.md#reproduce-the-modal-proof) checks a GPU edit and independent CPU reload. Historical receipts in `docs/design/` describe their original code version and do not verify the current checkout.
 
+## Inkling Small checkpoint
+
+The [Javanese checkpoint](https://huggingface.co/thoristhor/inkling-small-javanese-wsm)
+changes six BF16 output rows. A byte comparison confirmed the rest of the
+main weight shard was unchanged. Its SHA-256 is
+`98ce242d946bab4dca3ac27864fa3c2251df9ff06d2f88f71e403a44a87cb452`.
+
+A fresh load with the WSM Inkling adapter reproduced the saved edit's tokens
+on all eight public prompts and four continuation controls. The grandparent
+reply ended after the closing quote. See the [reproduction steps](inkling.md).
+
 ## API removal verification
 
 On 2026-11-10, all 25 retained Python tests passed with the model dependencies installed. A real `wsm execute` invocation edited a locally generated tiny model, published its checkpoint, and reloaded it successfully. The terminal opened the Python editing menu and exited cleanly. The wheel smoke and stale-build packaging regression passed. The documentation passed Astro checking and building and all 17 browser tests, including internal links and responsive layouts.
