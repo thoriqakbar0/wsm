@@ -11,12 +11,20 @@ ROOT = Path(__file__).resolve().parents[1]
 
 API_CHECK = '''
 import importlib.util
+from pathlib import Path
 import sys
 import wsm
 from wsm import Theta, WeightModel, execute_program
 assert set(wsm.__all__) == {'Theta', 'WeightModel', 'execute_program', 'open'}
 assert callable(wsm.open)
 assert callable(execute_program)
+snapshot = Path("inkling")
+snapshot.mkdir()
+(snapshot / "config.json").write_text('{"model_type":"inkling2_loop"}')
+with wsm.open(snapshot) as model:
+    assert callable(model.replies)
+    assert callable(model.trace)
+    assert model.history() == []
 assert 'torch' not in sys.modules
 assert 'transformers' not in sys.modules
 assert 'diffusers' not in sys.modules

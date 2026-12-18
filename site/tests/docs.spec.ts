@@ -167,6 +167,38 @@ test('search full article text, handle no results, and restore focus', async ({
   await expect(page).toHaveURL('/docs/quickstart/');
 });
 
+test('find the Inkling experiments and follow the public traces', async ({
+  page,
+}) => {
+  await page.goto('/docs/inkling/');
+  await page
+    .getByRole('navigation', { name: 'Documentation', exact: true })
+    .getByRole('link', { name: 'Experiment traces' })
+    .click();
+  await expect(page).toHaveURL('/docs/experiments/');
+  const article = page.getByRole('article');
+  await expect(article.getByRole('heading', { level: 1 })).toHaveText(
+    'Inkling experiment traces',
+  );
+  const base =
+    'https://github.com/thoriqakbar0/wsm/blob/main/examples/inkling/traces/';
+  const files = [
+    'probe.json',
+    'search.csv',
+    'r8.json',
+    'krama.json',
+    'meal.json',
+    'spelling.json',
+  ];
+  for (const file of files) {
+    await expect(article.locator(`a[href="${base}${file}"]`)).toBeVisible();
+  }
+  await page.setViewportSize({ width: 375, height: 812 });
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(375);
+});
+
 test('all generated internal links and anchors resolve', async ({
   page,
   request,

@@ -111,7 +111,7 @@ Use `wsm open ./inkling` for the same session in a terminal. Try
 attempt. Run `verify` to replay the latest candidate and restore its parent.
 Replay can succeed even if the spelling check fails. Use `history` to find
 an attempt and `review 1 S1 --expected "Monggo pinarak, Pak."` to record a
-correction. S1 and S2 identify invitations. R1 to R8 identify public replies.
+correction. S1 and S2 identify the spelling targets. R1 to R8 identify public replies.
 Reviews leave measured results and weights unchanged.
 
 `model.vocab.prefer` is the same operation. A call defaults to one trial.
@@ -146,6 +146,69 @@ of listener prompts during baseline generation. It offers the five most
 active eight-row regions across five layers by default. This measures an
 association, not causality. Each edit restores its entire projection. The
 session replays the original token sequences on exit. No checkpoint is exported.
+
+### Read traces in Python
+
+Use the current checkout with the `inkling` extra and the original Inkling
+Small snapshot on CUDA. The optional local judge supplies the language grades.
+For the [recorded experiment](https://github.com/thoriqakbar0/wsm/blob/main/docs/experiments.md)
+we passed its path as `judge="./judge"`.
+
+```python
+import json
+import wsm
+
+with wsm.open("./inkling") as model:
+    replies = model.replies()
+    print(replies["R7"], replies["R8"])
+    trace = model.trace("R8", "aku", prefer="kula", index=1)
+    print(json.dumps(trace, ensure_ascii=False, indent=2))
+    comparison = model.trace("krama")
+    print(comparison["ordinary"]["R8"], comparison["explicit"]["R8"])
+    print(comparison["transfer"], comparison["skipped"])
+```
+
+`model.replies()` returns a dictionary of live IDs to full reply text.
+The first call loads the model and generates R1 through R8 if needed.
+`model.generate(prompt)` on the original weights adds a new ID. Use
+`model.use("original")` before tracing after an edit. Replies generated
+on a recovered edit stay out of the original captures.
+
+`model.trace(reply, fragment=None, prefer=None, index=None)` returns a
+dictionary that you can serialize with `json.dumps`. With no fragment,
+the trace starts at the first visible token. Use a one-based `index`
+when the fragment occurs more than once.
+
+| Fields | What they tell you |
+| --- | --- |
+| `reply_id`, `prompt`, `reply`, `fragment`, `occurrence`, `prefer` | Which text and word occurrence you chose. |
+| `step`, `prefix`, `token`, `token_text` | The zero-based generation step, decoded prefix, and generated token ID and text. |
+| `alternative_token`, `alternative_text`, `score_difference` | The first aligned alternative token and its score minus the generated token’s score. All three are `None` without `prefer`. |
+| `sites` | One `site`, one-based `visit`, and activation `norm` per layer visit or output head input. |
+| `source`, `remaining` | Where the evidence came from and how many trace passes remain. |
+
+A `summary` reads saved norms and a `capture` reads saved activations.
+Both use zero extra passes. A `replay` spends one generation pass and
+checks the context and tokens. An ambiguous fragment or a changed token
+boundary raises `ValueError` before replay. A token mismatch during
+replay also raises `ValueError` and consumes the pass.
+
+`model.trace("krama")` returns a separate report. It compares `ordinary`
+and `explicit` replies and grades for the `targets` and `controls`.
+`cue` is the instruction added to the target prompts. `source` identifies
+the baseline capture or replay. If the budget only allows the explicit
+replies, `source` is `None` and `associations` is empty. Otherwise, each
+association gives the layer visit with the largest activation difference
+and the score change for the explicit reply’s first token.
+
+`transfer` records a temporary intervention and its restoration check,
+or `None` with the reason in `skipped`. Without a judge, grades are `None`
+and WSM skips the intervention. The comparison can spend up to four trace
+passes. `remaining` counts the passes left. Neither form of tracing spends
+an edit attempt.
+
+Trace reports can include your prompts and generated text. Review them
+before sharing. The reports contain no model tensors or recovery data.
 
 ### Trace a reply and test a vocabulary preference
 

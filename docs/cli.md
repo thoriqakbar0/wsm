@@ -25,6 +25,8 @@ wsm open ./inkling
 | `inspect` | Show settings and their sources. |
 | `replies` | Generate and list the public replies. |
 | `trace R8` | Inspect activity for the grandparent reply. |
+| `trace R8 aku --prefer kula --occurrence 1` | Compare the first aligned tokens at the first `aku` on the original snapshot. |
+| `trace krama` | Compare ordinary and explicit requests for polite Javanese, with friend controls. |
 | `prefer monggo over mangga --dry-run` | Preview the target and control prompts. |
 | `prefer monggo over mangga` | Try one edit and restore the parent. |
 | `verify` | Replay the latest preference or active parent. |
@@ -34,7 +36,7 @@ wsm open ./inkling
 
 Use `wsm open --help` for configuration and limits. Follow the
 [Inkling walkthrough](inkling.md) to check the published model or reopen
-a previous edit.
+a previous edit. Inspect the [recorded traces](experiments.md) offline.
 
 ## Execute a local edit
 

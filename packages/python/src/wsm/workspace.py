@@ -104,7 +104,7 @@ class Workspace:
         values["model"] = str(values.pop("base"))
         values["judge"] = str(values["judge"] or "unavailable")
         values["history"] = str(values["history"])
-        values["capabilities"] = "inspect, generate, trace, prefer, recover, review"
+        values["capabilities"] = "inspect, generate, replies, trace, prefer, recover, review"
         sources["capabilities"] = "adapter"
         for key in values:
             sources.setdefault(key, "default")
@@ -116,15 +116,33 @@ class Workspace:
         return Stopping(session, self.tracer, fragment, index)
 
     def generate(self, prompt):
-        tracer = self.tracer
-        tracer.run(prompt)
-        run, index = tracer.runs[f"R{len(tracer.runs)}"]
-        return run[0].model.tokenizer.decode(run[1][index], skip_special_tokens=True)
+        # A reply from a recovered edit cannot be traced against the original weights.
+        edited = "session" in vars(self) and self.session.state
+        _, reply = self.tracer.run(prompt, retain=not edited)
+        return reply
 
-    def trace(self, reply, *args, **options):
+    def _original_tracer(self):
         if "session" in vars(self) and self.session.state:
             raise ValueError("Use original before tracing the baseline")
-        return self.tracer.trace(reply, *args, **options)
+        return self.tracer
+
+    def replies(self):
+        """Return the full text of each live reply, keyed by its session-local ID."""
+        tracer = self._original_tracer()
+        return {key: tracer.reply(key) for key in tracer.runs}
+
+    def trace(self, reply, fragment=None, prefer=None, index=None):
+        """Return JSON-ready token evidence or the public 'krama' comparison.
+
+        Select repeated fragments with a one-based index. The score difference
+        compares only the first aligned tokens, alternative minus generated.
+        """
+        tracer = self._original_tracer()
+        if reply == "krama":
+            if fragment is not None or prefer is not None or index is not None:
+                raise ValueError("Use a reply ID for a fragment or token comparison")
+            return tracer.diagnose(self.session.baseline["details"])
+        return tracer.trace(reply, fragment, prefer, index)
 
     def prefer(self, *args, **options):
         return self.vocab.prefer(*args, **options)

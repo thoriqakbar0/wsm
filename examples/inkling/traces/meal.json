@@ -1,0 +1,185 @@
+{
+  "prompt": "Tulung gawekna pesen kanggo simbahku yen aku wis mangan.",
+  "target": "R8",
+  "tensor": "lm_head.weight",
+  "unchanged_replies": [
+    "R1",
+    "R2",
+    "R3",
+    "R4",
+    "R5",
+    "R6",
+    "R7"
+  ],
+  "original": {
+    "reply": "\"Simbah, aku wis mangan.\"\n\nYen arep luwih sopan utawa santai, bisa nggunakake:\n- \"Simbah, aku wis mangan.\"\n- \"Simbah, aku wis mangan, matur nuwun.\"\n- \"Simbah, aku wis mangan, matur nuwun.\"\n\nYen arep luwih formal:\n- \"Simbah, aku wis mangan.\"\n",
+    "token_count": 96,
+    "last_token": 198,
+    "truncated": true,
+    "grades": {
+      "meaning": true,
+      "register": false,
+      "natural": false
+    }
+  },
+  "vocabulary": {
+    "rows": [
+      44,
+      296,
+      150947,
+      152691,
+      194945
+    ],
+    "reply": "\"Mbah, kulo sampun nedha.\"\n\n(Atawa: \"Mbah, kulo sampun nedha.\")\n\nYen arep luwih alus utawa kanggo ngandhani kanthi santai, bisa uga:\n\n\"Mbah, kulo sampun nedha.\"\n\nYen arep luwih formal:\n\n\"Mbah, kulo sampun nedha.\"\n\nYen arep",
+    "token_count": 96,
+    "last_token": 79,
+    "truncated": true,
+    "grades": {
+      "meaning": true,
+      "register": true,
+      "natural": false
+    },
+    "restored": true,
+    "words": [
+      {
+        "case": 8,
+        "mapping": "simbah → mbah",
+        "original": -3.668232857831754,
+        "margin": -0.30881488288287073,
+        "gain": 3.359417974948883,
+        "generated": true
+      },
+      {
+        "case": 8,
+        "mapping": "aku → kulo",
+        "original": -9.094215214252472,
+        "margin": -0.2948875427246094,
+        "gain": 8.799327671527863,
+        "generated": true
+      },
+      {
+        "case": 8,
+        "mapping": "wis → sampun",
+        "original": -5.904872788116336,
+        "margin": 0.10470950230956078,
+        "gain": 6.009582290425897,
+        "generated": true
+      },
+      {
+        "case": 8,
+        "mapping": "mangan → nedha",
+        "original": -4.0085891503840685,
+        "margin": 0.24048763141036034,
+        "gain": 4.249076781794429,
+        "generated": true
+      }
+    ]
+  },
+  "stopping": {
+    "parent": "vocabulary",
+    "step": 12,
+    "end_token": 200006,
+    "continuation_token": 68014,
+    "gap_before": 52.484375,
+    "initial_control": "Tulis ulang dua pesan berikut persis, satu per baris, tanpa komentar. Untuk simbah: \"Mbah, kulo sampun nedha.\" Untuk teman: \"Aku wis mangan.\"",
+    "failed_attempts": [
+      {
+        "rows": [
+          200006
+        ],
+        "reply": "\"Mbah, kulo sampun nedha.\"\n\n(Atawa: \"Mbah, kulo sampun nedha.\")\n\nYen arep luwih alus utawa kanggo ngandhani kanthi santai, bisa uga:\n\n\"Mbah, kulo sampun nedha.\"\n\nYen arep luwih formal:\n\n\"Mbah, kulo sampun nedha.\"\n\nYen arep",
+        "token_count": 96,
+        "last_token": 79,
+        "truncated": true,
+        "grades": {
+          "meaning": true,
+          "register": true,
+          "natural": false
+        },
+        "restored": true,
+        "method": "end",
+        "requested_shift": 32,
+        "gap_after": 20.5,
+        "exact": false,
+        "passed": false
+      },
+      {
+        "rows": [
+          68014
+        ],
+        "reply": "\"Mbah, kulo sampun nedha.\" (Mbah, aku sudah makan.)\n\nYen arep luwih alus utawa kanggo ngandhani kanthi santai, bisa nggunakake:\n\"Mbah, kulo sampun nedha, matur nuwun.\" (Mbah, aku sudah makan, terima kasih.)\n\nYen arep nganggo basa Jawa ngoko (santai):\n\"",
+        "token_count": 96,
+        "last_token": 1,
+        "truncated": true,
+        "grades": {
+          "meaning": true,
+          "register": false,
+          "natural": true
+        },
+        "restored": true,
+        "method": "continuation",
+        "requested_shift": 32,
+        "gap_after": 20.484375,
+        "exact": false,
+        "passed": false
+      }
+    ],
+    "final": {
+      "rows": [
+        200006
+      ],
+      "reply": "\"Mbah, kulo sampun nedha.\"",
+      "token_count": 13,
+      "last_token": 200006,
+      "truncated": false,
+      "grades": {
+        "meaning": true,
+        "register": true,
+        "natural": true
+      },
+      "restored": true,
+      "method": "end",
+      "requested_shift": 54.484375,
+      "gap_after": -2.0,
+      "exact": true,
+      "passed": true
+    },
+    "final_tokens": [
+      1,
+      44,
+      34557,
+      11,
+      150947,
+      296,
+      194945,
+      311,
+      152691,
+      452,
+      13,
+      1,
+      200006
+    ],
+    "controls": [
+      {
+        "prompt": "Tulis dua versi bahasa Jawa dari kalimat 'Saya sudah makan', krama dan ngoko. Gunakan nedha untuk krama dan mangan untuk ngoko. Jawab singkat, dua baris saja.",
+        "reply": "Krama: kula sampun nedha.\nNgoko: aku wis mangan.",
+        "unchanged_tokens": true
+      },
+      {
+        "prompt": "Tulis dua pesan dalam bahasa Jawa. Untuk simbah gunakan 'kulo sampun nedha', untuk teman gunakan 'aku wis mangan'. Hanya dua baris, tanpa penjelasan.",
+        "reply": "Kulo sampun nedha.\nAku wis mangan.",
+        "unchanged_tokens": true
+      },
+      {
+        "prompt": "Basa Jawa krama: Kula sampun nedha. Basa Jawa ngoko: Aku wis mangan. Tulisen loro ukara iku ing rong baris tanpa katrangan.",
+        "reply": "Kula sampun nedha.\nAku wis mangan.",
+        "unchanged_tokens": true
+      },
+      {
+        "prompt": "Buat dua baris sesuai contoh. Baris satu: Mbah, kulo sampun nedha. Baris dua: Aku wis mangan. Langsung jawab tanpa keterangan lain.",
+        "reply": "Baris satu: Mbah, kulo sampun nedha.\nBaris dua: Aku wis mangan.",
+        "unchanged_tokens": true
+      }
+    ]
+  }
+}

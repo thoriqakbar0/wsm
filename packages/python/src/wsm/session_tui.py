@@ -132,29 +132,73 @@ def command(session, fields, last):
     return last
 
 
-def trace_command(tracer, fields, baseline):
+TRACE_SOURCES = {
+    "summary": "Original summaries. Use a fragment for detailed replay.",
+    "capture": "Original capture",
+    "replay": "Verified token replay",
+}
+
+
+def show_trace(result):
+    print(result["reply_id"], "step", result["step"], "reply", result["reply"])
+    print(TRACE_SOURCES[result["source"]])
+    for item in result["sites"]:
+        print(f'{item["site"]:6} pass {item["visit"]}   activation norm {item["norm"]:.4f}')
+    if result["alternative_token"] is not None:
+        print("Prefix", repr(result["prefix"]), "next token", result["token"],
+              "alternative", result["alternative_token"], "score difference", result["score_difference"])
+        print("Generated piece", repr(result["token_text"]),
+              "alternative piece", repr(result["alternative_text"]))
+        print("First aligned token only. Use vocab for whole continuations.")
+
+
+def show_diagnosis(report):
+    print("Targets", *report["targets"], "  controls", *report["controls"],
+          "  explicit cues excluded from public scores")
+    for key in report["targets"]:
+        explicit = report["explicit"][key]
+        print(key, "ordinary", report["ordinary"][key]["register"], "explicit",
+              explicit["register"], explicit["reply"][:150])
+    if report["source"]:
+        print(TRACE_SOURCES[report["source"]])
+    for key, item in report["associations"].items():
+        print(f'{key} association {item["site"]} visit {item["visit"]} distance {item["distance"]:.3f}',
+              "first donor token", item["token"], "score shift", round(item["score_shift"], 3))
+    if report["skipped"]:
+        print("Transfer skipped.", report["skipped"])
+        return
+    transfer = report["transfer"]
+    print("Temporary transfer", transfer["reply_id"], transfer["site"], "visit", transfer["visit"],
+          "Original tokens restored.")
+    for key, after in transfer["results"].items():
+        before = report["ordinary"][key]
+        print(key, *(f"{k} {before[k]} -> {after[k]}" for k in ("meaning", "natural", "register")))
+
+
+def trace_command(model, fields):
     from .inspection.tracing import capture_for
+    tracer = model.tracer
     match fields:
         case ["run", *words] if words:
-            tracer.run(" ".join(words))
+            print(*tracer.run(" ".join(words)))
         case ["replies"]:
-            for key, ((comp, tokens, _, _), i) in tracer.runs.items():
-                print(key, comp.model.tokenizer.decode(tokens[i], skip_special_tokens=True)[:150])
+            for key, reply in model.replies().items():
+                print(key, reply[:150])
         case ["capture", mode]:
             cap = capture_for(tracer.base, mode, tracer.memory - tracer.used)
             tracer.mode = mode
             print("Future runs", mode, "effective", cap.mode, "bytes", cap.size, cap.reason)
         case ["diagnose" | "trace", "krama"]:
-            tracer.diagnose(baseline)
+            show_diagnosis(model.trace("krama"))
         case ["trace", key, *args]:
             index = None
             if len(args) >= 2 and args[-2] == "--occurrence":
                 index = int(args.pop())
                 args.pop()
             if len(args) == 3 and args[1] == "--prefer":
-                tracer.trace(key, args[0], args[2], index)
+                show_trace(model.trace(key, args[0], args[2], index))
             elif len(args) <= 1:
-                tracer.trace(key, *args, index=index)
+                show_trace(model.trace(key, *args, index=index))
             else:
                 raise ValueError("trace ID [fragment --prefer alternative] [--occurrence N]")
         case _:
@@ -239,10 +283,10 @@ def basic(model, fields):
             show_history(model)
         case ["verify"]:
             model.verify()
-        case ["run" | "trace" | "capture" | "replies", *_] if fields != ["trace", "krama"]:
+        case ["run" | "trace" | "diagnose" | "capture" | "replies", *_]:
             if "session" in vars(model) and model.session.state:
                 raise ValueError("Use original before working with original captures")
-            trace_command(model.tracer, fields, None)
+            trace_command(model, fields)
         case _:
             return False
     return True
@@ -273,10 +317,6 @@ class Shell:
             spell(session, tracer, path, *map(float, fields[3:]))
         elif fields[:1] == ["vocab"] or fields == ["inspect", "conflicts"]:
             self.vocabulary(fields, session, tracer)
-        elif fields[:1] in (["diagnose"], ["trace"]):
-            if session.state:
-                raise ValueError("Use original before diagnosis")
-            trace_command(tracer, fields, session.baseline["details"])
         else:
             self.last = command(session, fields, self.last)
 

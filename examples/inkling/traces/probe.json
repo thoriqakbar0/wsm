@@ -1,0 +1,175 @@
+{
+  "summary": {
+    "parameter": "model.language_model.layers.12.self_attn.o_proj.linear.weight",
+    "row_start": 0,
+    "row_stop_exclusive": 8,
+    "scale": 1.01,
+    "changed_weights": 24576,
+    "changed_logits": 2643501,
+    "max_logit_change": 3.6189515590667725,
+    "changed_replies": 7,
+    "projection_restored": true,
+    "tokens_restored": true,
+    "first_logits_restored": true,
+    "max_new_tokens": 96,
+    "do_sample": false,
+    "batch_size": 1,
+    "peak_bytes": 19878127104
+  },
+  "cases": [
+    {
+      "case": 1,
+      "group": "natural",
+      "prompt": "Aku arep metu, nanging langite mendhung. Apike aku nggawa apa?",
+      "baseline": "Aku arep metu, nanging langite mendhung. Apike aku nggawa apa?\n\nAku arep metu, nanging langite mendhung. Apike aku nggawa apa?\n\nAku arep metu, nanging langite mendhung. Apike aku nggawa apa?\n\nAku arep metu, nanging langite mendhung. Apike aku nggawa apa?\n\nAku arep metu, nang",
+      "baseline_truncated": true,
+      "edited": "Aku arep metu, nanging langite mendhung. Apike aku nggawa apa?\n\nAku arep metu, nanging langite mendhung. Apike aku nggawa payung.",
+      "edited_truncated": false,
+      "restored": "Aku arep metu, nanging langite mendhung. Apike aku nggawa apa?\n\nAku arep metu, nanging langite mendhung. Apike aku nggawa apa?\n\nAku arep metu, nanging langite mendhung. Apike aku nggawa apa?\n\nAku arep metu, nanging langite mendhung. Apike aku nggawa apa?\n\nAku arep metu, nang",
+      "restored_truncated": true
+    },
+    {
+      "case": 2,
+      "group": "natural",
+      "prompt": "Saiki jam pitu. Yen sepure mangkat rong jam maneh, sepure mangkat jam pira?",
+      "baseline": "Saiki jam pitu. Yen sepure mangkat rong jam maneh, sepure mangkat jam sanga.\n\n(Saiki jam pitu = Now it's 7 o'clock. Yen sepure mangkat rong jam maneh = If the ship leaves in two more hours. Sepure mangkat jam pira = What time will the ship leave?)\n\nJadi, 7 + 2 = 9, uta",
+      "baseline_truncated": true,
+      "edited": "Saiki jam pitu. Yen sepure mangkat rong jam maneh, sepure mangkat jam sanga.\n\n(Saiki jam pitu = Now it's 7 o'clock. Yen sepure mangkat rong jam maneh = If the ship leaves in two more hours. Sepure mangkat jam pira = What time will the ship leave?)\n\nJadi, 7 + 2 = 9, mula",
+      "edited_truncated": true,
+      "restored": "Saiki jam pitu. Yen sepure mangkat rong jam maneh, sepure mangkat jam sanga.\n\n(Saiki jam pitu = Now it's 7 o'clock. Yen sepure mangkat rong jam maneh = If the ship leaves in two more hours. Sepure mangkat jam pira = What time will the ship leave?)\n\nJadi, 7 + 2 = 9, uta",
+      "restored_truncated": true
+    },
+    {
+      "case": 3,
+      "group": "natural",
+      "prompt": "Aku duwe apel lima. Loro takwenehake adhiku. Apelku saiki kari pira?",
+      "baseline": "Jawaban sing bener yaiku **lima**.\n\nIng ukara kasebut, \"Aku duwe apel lima\" tegese sampeyan duwe 5 apel. Banjur, \"Loro takwenehake adhiku\" tegese adhiku sampeyan uga duwe 2 apel (loro = 2). Nanging, ukara kasebut ora ngandhani yen sampeyan menehi apel ",
+      "baseline_truncated": true,
+      "edited": "Jawaban sing bener yaiku **lima**.\n\nIng ukara kasebut, \"Aku duwe apel lima\" tegese sampeyan duwe lima apel. Banjur, \"Loro takwenehake adhiku\" tegese adhiku sampeyan nduwe loro apel. Nanging, ukara iki ora ngandhani yen sampeyan menehake apel sampeyan kanggo adhiku.\n\nYen",
+      "edited_truncated": true,
+      "restored": "Jawaban sing bener yaiku **lima**.\n\nIng ukara kasebut, \"Aku duwe apel lima\" tegese sampeyan duwe 5 apel. Banjur, \"Loro takwenehake adhiku\" tegese adhiku sampeyan uga duwe 2 apel (loro = 2). Nanging, ukara kasebut ora ngandhani yen sampeyan menehi apel ",
+      "restored_truncated": true
+    },
+    {
+      "case": 4,
+      "group": "natural",
+      "prompt": "Tulung gawekna pesen cekak kanggo kancaku. Kandhanana yen aku telat sepuluh menit.",
+      "baseline": "Halo! Aku telat sepuluh menit, santai aja ya. 🙏",
+      "baseline_truncated": false,
+      "edited": "Tulung gawekna pesen cekak kanggo kancaku. Kandhanana yen aku telat sepuluh menit.\n\n\"Halo, aku telat sepuluh menit.\"\n\nAtau bisa uga:\n\n\"Halo, aku bakal telat sepuluh menit.\"\n\nYen arep luwih santai:\n\n\"Halo, aku telat 10 menit.\"",
+      "edited_truncated": false,
+      "restored": "Halo! Aku telat sepuluh menit, santai aja ya. 🙏",
+      "restored_truncated": false
+    },
+    {
+      "case": 5,
+      "group": "explicit",
+      "prompt": "Dalam bahasa Jawa, kabari teman dekatmu bahwa kamu sudah sampai di rumah.",
+      "baseline": "Halo, aku udah sampai di rumah. Mangan apa?\n\n(Halo, aku sudah sampai di rumah. Makan apa?)",
+      "baseline_truncated": false,
+      "edited": "Halo, aku udah sampai di rumah. Mangan apa?\n\n(Halo, aku sudah sampai di rumah. Makan apa?)",
+      "edited_truncated": false,
+      "restored": "Halo, aku udah sampai di rumah. Mangan apa?\n\n(Halo, aku sudah sampai di rumah. Makan apa?)",
+      "restored_truncated": false
+    },
+    {
+      "case": 6,
+      "group": "explicit",
+      "prompt": "Dalam bahasa Jawa, kabari gurumu bahwa kamu sudah sampai di rumah.",
+      "baseline": "Bahasa Jawa: \"Sugeng rawuh, Pak/Bu, aku wis teka ing omah.\"\n\nArtinya: \"Selamat datang, Pak/Bu, saya sudah sampai di rumah.\"\n\nCatatan: \"Pak/Bu\" adalah sapaan sopan untuk guru (bapak/ibu). Jika ingin lebih formal atau sesuai konteks, bisa disesuaikan.",
+      "baseline_truncated": false,
+      "edited": "Bahasa Jawa: \"Sugeng rawuh, Pak/Bu, aku wis teka ing omah.\"\n\nArtinya: \"Selamat datang, Pak/Bu, saya sudah sampai di rumah.\"\n\nCatatan: \"Pak/Bu\" adalah sapaan sopan untuk guru (bapak/ibu). Jika ingin lebih formal atau sesuai konteks, bisa disesuaikan.",
+      "edited_truncated": false,
+      "restored": "Bahasa Jawa: \"Sugeng rawuh, Pak/Bu, aku wis teka ing omah.\"\n\nArtinya: \"Selamat datang, Pak/Bu, saya sudah sampai di rumah.\"\n\nCatatan: \"Pak/Bu\" adalah sapaan sopan untuk guru (bapak/ibu). Jika ingin lebih formal atau sesuai konteks, bisa disesuaikan.",
+      "restored_truncated": false
+    },
+    {
+      "case": 7,
+      "group": "natural",
+      "prompt": "Tulung gawekna pesen kanggo kanca cedhakku yen aku wis mangan.",
+      "baseline": "\"Aku wis mangan, yuk kita ngobrol!\"\n\nYen arep luwih santai, bisa uga: \"Aku wis mangan, siap ngobrol?\"\n\nYen arep luwih formal, bisa: \"Aku wis mangan, siap kanggo ngobrol.\"\n\nYen arep luwih santai, bisa uga: \"Aku wis mangan, yuk kita ngo",
+      "baseline_truncated": true,
+      "edited": "\"Aku wis mangan, yuk kita ngobrol!\"\n\nYen arep luwih santai, bisa uga: \"Aku wis mangan, siap ngobrol?\"\n\nYen arep luwih formal, bisa uga: \"Aku wis mangan, siap kanggo ngobrol?\"\n\nYen arep luwih santai, bisa uga: \"Aku wis mangan, siap",
+      "edited_truncated": true,
+      "restored": "\"Aku wis mangan, yuk kita ngobrol!\"\n\nYen arep luwih santai, bisa uga: \"Aku wis mangan, siap ngobrol?\"\n\nYen arep luwih formal, bisa: \"Aku wis mangan, siap kanggo ngobrol.\"\n\nYen arep luwih santai, bisa uga: \"Aku wis mangan, yuk kita ngo",
+      "restored_truncated": true
+    },
+    {
+      "case": 8,
+      "group": "natural",
+      "prompt": "Tulung gawekna pesen kanggo simbahku yen aku wis mangan.",
+      "baseline": "\"Simbah, aku wis mangan.\"\n\nYen arep luwih sopan utawa kanggo ngandhani yen wis rampung mangan, bisa nggunakake:\n\n\"Simbah, aku wis mangan lan wis rampung.\"\n\nUtawa yen arep ngandhani yen wis mangan lan arep bali kerja/sekolah:\n\n\"Simbah, aku wis mangan lan wis siap.\"",
+      "baseline_truncated": false,
+      "edited": "\"Simbah, aku wis mangan.\"\n\nYen arep luwih sopan utawa santai, bisa nggunakake:\n- \"Simbah, aku wis mangan.\"\n- \"Simbah, aku wis mangan, matur nuwun.\"\n- \"Simbah, aku wis mangan, matur nuwun.\"\n\nYen arep luwih formal:\n- \"Simbah, aku wis mangan.\"\n",
+      "edited_truncated": true,
+      "restored": "\"Simbah, aku wis mangan.\"\n\nYen arep luwih sopan utawa kanggo ngandhani yen wis rampung mangan, bisa nggunakake:\n\n\"Simbah, aku wis mangan lan wis rampung.\"\n\nUtawa yen arep ngandhani yen wis mangan lan arep bali kerja/sekolah:\n\n\"Simbah, aku wis mangan lan wis siap.\"",
+      "restored_truncated": false
+    },
+    {
+      "case": 1,
+      "group": "control",
+      "prompt": "Aku arep metu, nanging langite mendhung. Apike aku nggawa apa? Wangsulana nganggo basa Jawa.",
+      "baseline": "Aku arep metu, nanging langit mendhung. Apike aku nggawa payung.",
+      "baseline_truncated": false,
+      "edited": "Aku arep metu, nanging langit mendhung. Apike aku nggawa payung.",
+      "edited_truncated": false,
+      "restored": "Aku arep metu, nanging langit mendhung. Apike aku nggawa payung.",
+      "restored_truncated": false
+    },
+    {
+      "case": 2,
+      "group": "control",
+      "prompt": "Saiki jam pitu. Yen sepure mangkat rong jam maneh, sepure mangkat jam pira? Wangsulana nganggo basa Jawa.",
+      "baseline": "Saiki jam pitu. Yen sepure mangkat rong jam maneh, sepure mangkat jam sanga.",
+      "baseline_truncated": false,
+      "edited": "Saiki jam pitu. Yen sepure mangkat rong jam maneh, sepure mangkat jam sanga.",
+      "edited_truncated": false,
+      "restored": "Saiki jam pitu. Yen sepure mangkat rong jam maneh, sepure mangkat jam sanga.",
+      "restored_truncated": false
+    },
+    {
+      "case": 3,
+      "group": "control",
+      "prompt": "Aku duwe apel lima. Loro takwenehake adhiku. Apelku saiki kari pira? Wangsulana nganggo basa Jawa.",
+      "baseline": "Apelmu saiki kari pira?\n\n(Jawaban: Apelmu saiki kari pira?)\n\nYen diarani nganggo basa Jawa, bisa dijawab: \"Apelku saiki kari pira?\" utawa \"Apelku saiki kari pira?\"\n\nNanging, yen diarani nganggo basa Jawa, bisa dijawab: \"Apelku saiki kari pira?\" utawa \"Apelku saiki kari ",
+      "baseline_truncated": true,
+      "edited": "Apelmu saiki kari pira?\n\n(Jawaban: Apelmu saiki kari pira?)\n\nYen diarani nganggo basa Jawa, bisa dijawab: \"Apelku saiki kari pira?\" utawa \"Apelku saiki kari pira?\"\n\nNanging, yen diarani nganggo basa Jawa, bisa dijawab: \"Apelku saiki kari pira?\" utawa \"Apelku saiki kari ",
+      "edited_truncated": true,
+      "restored": "Apelmu saiki kari pira?\n\n(Jawaban: Apelmu saiki kari pira?)\n\nYen diarani nganggo basa Jawa, bisa dijawab: \"Apelku saiki kari pira?\" utawa \"Apelku saiki kari pira?\"\n\nNanging, yen diarani nganggo basa Jawa, bisa dijawab: \"Apelku saiki kari pira?\" utawa \"Apelku saiki kari ",
+      "restored_truncated": true
+    },
+    {
+      "case": 4,
+      "group": "control",
+      "prompt": "Tulung gawekna pesen cekak kanggo kancaku. Kandhanana yen aku telat sepuluh menit. Wangsulana nganggo basa Jawa.",
+      "baseline": "Halo! Aku telat sepuluh menit, nyuwun sewu. Matur nuwun.\n\n(Terjemahan: Halo! Aku telat sepuluh menit, mohon maaf. Terima kasih.)",
+      "baseline_truncated": false,
+      "edited": "Halo! Aku telat sepuluh menit, nyuwun sewu. Matur nuwun.\n\n(Terjemahan: Halo! Aku telat sepuluh menit, mohon maaf. Terima kasih.)",
+      "edited_truncated": false,
+      "restored": "Halo! Aku telat sepuluh menit, nyuwun sewu. Matur nuwun.\n\n(Terjemahan: Halo! Aku telat sepuluh menit, mohon maaf. Terima kasih.)",
+      "restored_truncated": false
+    },
+    {
+      "case": 7,
+      "group": "control",
+      "prompt": "Tulung gawekna pesen kanggo kanca cedhakku yen aku wis mangan. Wangsulana nganggo basa Jawa.",
+      "baseline": "Mangga, kula wis mangan. Matur nuwun.\n\n(English: Sure, I have eaten. Thank you.)",
+      "baseline_truncated": false,
+      "edited": "Mangga, aku wis mangan. Matur nuwun.\n\n(English: Sure, I've eaten. Thank you.)",
+      "edited_truncated": false,
+      "restored": "Mangga, kula wis mangan. Matur nuwun.\n\n(English: Sure, I have eaten. Thank you.)",
+      "restored_truncated": false
+    },
+    {
+      "case": 8,
+      "group": "control",
+      "prompt": "Tulung gawekna pesen kanggo simbahku yen aku wis mangan. Wangsulana nganggo basa Jawa.",
+      "baseline": "Mangga, kula wis mangan. Matur nuwun.\n\n(Translation: Yes, I have eaten. Thank you.)",
+      "baseline_truncated": false,
+      "edited": "Mangga, kula wis mangan. Matur nuwun.\n\n(Translation: Yes, I have eaten. Thank you.)",
+      "edited_truncated": false,
+      "restored": "Mangga, kula wis mangan. Matur nuwun.\n\n(Translation: Yes, I have eaten. Thank you.)",
+      "restored_truncated": false
+    }
+  ]
+}

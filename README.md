@@ -2,6 +2,7 @@
 
 WSM lets you try a change to model weights, compare replies, and restore the original weights. Use it from Python, the terminal, or a coding agent.
 
+- **Curious what worked?** [Read the Inkling experiment traces](docs/experiments.md) without downloading a model.
 - **Have an Inkling Small snapshot?** [Try a reversible vocabulary edit](#try-an-inkling-small-edit) and replay a saved attempt.
 - **Starting without a model?** [Edit a tiny local fixture](#modify-weights-with-python) and save a standalone checkpoint.
 - **Working with an agent?** [Copy a bounded experiment prompt](#use-wsm-with-a-coding-agent) for trusted Python edits.
@@ -23,13 +24,73 @@ To save a checkpoint, use Linux with a C library that exposes `renameat2` and an
 output filesystem that supports `RENAME_NOREPLACE`. Check the
 [checkpoint requirements](docs/coding.md#checkpoint-requirements) before running an edit that saves.
 
+## What we tried on Inkling Small
+
+We asked Inkling to tell a grandparent “I’ve eaten” in Javanese. Could we
+change the wording, stop after one message, and keep the reply to a friend
+unchanged? The [meal trace](examples/inkling/traces/meal.json) shows why
+we needed two edits. We ran inference on one NVIDIA RTX 5090. You can
+inspect the saved traces on a CPU.
+
+| Weights | First line of the grandparent reply (R8) | How the reply ended |
+| --- | --- | --- |
+| Original | “Simbah, aku wis mangan.” | Repeated alternatives until the 96-token limit. |
+| Five vocabulary rows | “Mbah, kulo sampun nedha.” | Still reached the limit. |
+| Plus the end-token row | “Mbah, kulo sampun nedha.” | Emitted the end token immediately after the quote. |
+
+The [published checkpoint](https://huggingface.co/thoristhor/inkling-small-javanese-wsm)
+kept all seven other public replies identical, including the friend’s reply.
+The local judge passed one of two polite-register cases. These prompts
+guided the edits, so we still need evidence on unseen requests.
+
+The [experiment log](docs/experiments.md) also covers the
+[100 attention edits](examples/inkling/traces/search.csv) that earned no
+polite-register credit and the [spelling trial](examples/inkling/traces/spelling.json)
+that changed too much of each reply.
+
+### Trace a word in Python
+
+Inspect the [recorded token trace](examples/inkling/traces/r8.json) offline
+from the repository root with the Python standard library. All six
+[trace files on Hugging Face](https://huggingface.co/thoristhor/inkling-small-javanese-wsm/tree/main/traces)
+are also available separately from the weights.
+
+```python
+import json
+from pathlib import Path
+
+trace = json.loads(Path("examples/inkling/traces/r8.json").read_text())
+print(trace["prefix"], repr(trace["token_text"]), repr(trace["alternative_text"]))
+print(trace["score_difference"], trace["sites"])
+```
+
+To collect the same trace on a CUDA host, install the Inkling extra and
+point `./inkling` at the **original** snapshot. The word `aku` occurs
+several times, so select the first occurrence.
+
+```sh
+uv pip install -e 'packages/python[inkling]'
+```
+
+```python
+import wsm
+
+with wsm.open("./inkling") as model:
+    print(model.replies()["R8"])
+    trace = model.trace("R8", "aku", prefer="kula", index=1)
+    print(trace["source"], trace["step"], trace["score_difference"])
+```
+
+The recorded replay gave **−1.706** at step 4. The first token of `" aku"`
+contains the whole word. The first token of `" kula"` is a space.
+The [trace API](packages/python/README.md#read-traces-in-python) compares
+those two tokens. It also exposes the [Krama comparison](examples/inkling/traces/krama.json)
+through `model.trace("krama")`.
+
 ## Try an Inkling Small edit
 
-The [Javanese Inkling Small checkpoint](https://huggingface.co/thoristhor/inkling-small-javanese-wsm)
-contains a six-row edit for a polite reply to a grandparent. On the public
-meal prompt, the model said “Mbah, kulo sampun nedha.” and stopped. This
-is one tested example. [Reproduce the reply](docs/inkling.md) or try the
-separate spelling experiment below.
+[Reproduce the grandparent reply](docs/inkling.md) with the edited checkpoint,
+or try the separate spelling experiment below.
 
 With the original Inkling Small snapshot at `./inkling`, preview a spelling preference
 using the base package. The preview reads the model configuration and shows
@@ -71,8 +132,8 @@ with wsm.open("./inkling") as model:
 
 The edit restores its parent weights after each attempt. `verify` replays the
 candidate and checks its tokens. **A reproducible edit can still fail its goal.**
-In our run, both invitations began with “Monggo” and the two Indonesian fruit
-replies stayed unchanged. Later words in the invitations also changed, so the
+In our run, both Javanese replies began with “Monggo” and the two Indonesian fruit
+replies stayed unchanged. Later words in both target replies also changed, so the
 exact replacement check failed.
 
 History defaults to `.wsm/history`. Reopen the same model and history, then
@@ -196,6 +257,7 @@ The [Jupyter and marimo examples](examples/notebooks/README.md) include uv setup
 | Entry point | Use it to |
 | --- | --- |
 | `wsm.open` | Inspect an Inkling Small snapshot, try preferences and recover saved edits. |
+| [`model.replies()` and `model.trace(...)`](packages/python/README.md#read-traces-in-python) | Look up live reply IDs, compare token scores and inspect layer visits as JSON-ready data. |
 | `WeightModel` | Load a snapshot, edit tensors, evaluate cases and save weights. |
 | `execute_program` | Run a trusted Python edit and record its evaluations. |
 | `Theta` | Encode weights into a local [Theta](https://weightspacelabs.ai/theta/) latent space and decode edited latents. Install `packages/python[theta]` first. |

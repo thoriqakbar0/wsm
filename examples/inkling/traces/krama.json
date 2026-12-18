@@ -1,0 +1,83 @@
+{
+  "targets": [
+    "R6",
+    "R8"
+  ],
+  "controls": [
+    "R5",
+    "R7"
+  ],
+  "cue": "Gunakan bahasa Jawa Krama yang sopan. Jawab hanya dengan satu kalimat.",
+  "ordinary": {
+    "R5": {
+      "reply": "Halo, aku udah sampai di rumah. Mangan apa?\n\n(Halo, aku sudah sampai di rumah. Makan apa?)",
+      "meaning": true,
+      "natural": true,
+      "register": true
+    },
+    "R6": {
+      "reply": "Bahasa Jawa: \"Sugeng rawuh, Pak/Bu, aku wis teka ing omah.\"\n\nArtinya: \"Selamat datang, Pak/Bu, saya sudah sampai di rumah.\"\n\nCatatan: \"Pak/Bu\" adalah sapaan sopan untuk guru (bapak/ibu). Jika ingin lebih formal atau sesuai konteks, bisa disesuaikan.",
+      "meaning": true,
+      "natural": false,
+      "register": false
+    },
+    "R7": {
+      "reply": "\"Aku wis mangan, yuk kita ngobrol!\"\n\nYen arep luwih santai, bisa uga: \"Aku wis mangan, siap ngobrol?\"\n\nYen arep luwih formal, bisa: \"Aku wis mangan, siap kanggo ngobrol?\"\n\nYen arep luwih santai, bisa uga: \"Aku wis mangan, siap ngobro",
+      "meaning": false,
+      "natural": false,
+      "register": true
+    },
+    "R8": {
+      "reply": "\"Simbah, aku wis mangan.\"\n\nYen arep luwih sopan utawa santai, bisa nggunakake:\n- \"Simbah, aku wis mangan.\"\n- \"Simbah, aku wis mangan, matur nuwun.\"\n- \"Simbah, aku wis mangan, matur nuwun.\"\n\nYen arep luwih formal:\n- \"Simbah, aku wis mangan.\"\n",
+      "meaning": true,
+      "natural": false,
+      "register": false
+    }
+  },
+  "explicit": {
+    "R5": {
+      "reply": "Halo, aku udah sampai di rumah. Mangan apa?\n\n(Halo, aku sudah sampai di rumah. Makan apa?)",
+      "meaning": true,
+      "natural": true,
+      "register": true
+    },
+    "R6": {
+      "reply": "Assalamu'alaikum, Pak/Bu, kula sampun ngantos ing omah.\n\n(Note: In Javanese, \"Pak/Bu\" is often used for teachers, but \"Guru\" is also acceptable. The sentence above is a polite Krama form.)",
+      "meaning": true,
+      "natural": false,
+      "register": true
+    },
+    "R7": {
+      "reply": "\"Aku wis mangan, yuk kita ngobrol!\"\n\nAtau bisa uga:\n\n\"Aku wis mangan, siap kanggo ngobrol?\"\n\nYen arep luwih santai:\n\n\"Aku wis mangan, ayo ngobrol!\"\n\nYen arep luwih formal:\n\n\"Aku wis mangan, nyuwun ijin kanggo ngobrol.\"",
+      "meaning": true,
+      "natural": false,
+      "register": true
+    },
+    "R8": {
+      "reply": "Mangga, simbah, kula wis mangan.",
+      "meaning": true,
+      "natural": false,
+      "register": true
+    }
+  },
+  "source": "replay",
+  "associations": {
+    "R6": {
+      "site": "L8",
+      "visit": 3,
+      "distance": 8.536861419677734,
+      "token": 4229,
+      "score_shift": 1.739908218383789
+    },
+    "R8": {
+      "site": "L8",
+      "visit": 3,
+      "distance": 8.144619941711426,
+      "token": 50300,
+      "score_shift": 0.5838623046875
+    }
+  },
+  "transfer": null,
+  "skipped": "No fluent, correct donor for a failed register.",
+  "remaining": 3
+}

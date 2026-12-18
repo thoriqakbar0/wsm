@@ -137,9 +137,11 @@ class MappingTests(unittest.TestCase):
 
 class DiagnosisTests(unittest.TestCase):
     def test_aligned_donor(self):
+        import json
         from types import SimpleNamespace
         from unittest.mock import patch
         from wsm.inspection.tracing import Tracer
+        from wsm.workspace import Workspace
 
         class Fixture(torch.nn.Module):
             def __init__(self):
@@ -190,7 +192,49 @@ class DiagnosisTests(unittest.TestCase):
             patch("wsm.inspection.tracing.Comparison", return_value=donor),
         ):
             tracer = Tracer(base, initial, "test", cap, 8192, 3)
-            tracer.diagnose(assess(initial))
+            workspace = Workspace(None)
+            workspace.loaded = (base, initial, tracer, {}, None)
+            workspace.session = SimpleNamespace(state={}, baseline=dict(details=assess(initial)))
+            report = workspace.trace("krama")
+            self.assertEqual(json.loads(json.dumps(report, allow_nan=False)), report)
+            self.assertEqual(report["controls"], ["R5", "R7"])
+            self.assertFalse(report["ordinary"]["R8"]["register"])
+            self.assertTrue(report["explicit"]["R8"]["register"])
+            self.assertEqual(report["associations"]["R8"]["site"], "test")
+            self.assertIsNone(report["skipped"])
+            self.assertEqual(report["transfer"]["reply_id"], "R8")
+            self.assertTrue(report["transfer"]["results"]["R8"]["register"])
+            self.assertTrue(report["transfer"]["restored"])
+            self.assertEqual(report["remaining"], 0)
+
+            limited = Tracer(base, initial, "test", cap, 8192, 1)
+            skipped = limited.diagnose(assess(initial))
+            self.assertIsNone(skipped["transfer"])
+            self.assertIn("two trace passes", skipped["skipped"])
+            self.assertEqual(skipped["remaining"], 0)
+
+            replay = Capture("replay", 0, 8, 2, 2, 1)
+            last_pass = Tracer(base, initial, "test", replay, 8192, 1)
+            comparison = last_pass.diagnose(assess(initial))
+            self.assertTrue(comparison["explicit"]["R8"]["register"])
+            self.assertIsNone(comparison["source"])
+            self.assertEqual(comparison["associations"], {})
+            self.assertIsNone(comparison["transfer"])
+            self.assertIn("baseline replay", comparison["skipped"])
+            self.assertEqual(comparison["remaining"], 0)
+
+            def no_judge(tokens):
+                return dict(tokens=tokens, replies=["reply"] * 8, grades=[
+                    dict(meaning=None, register=None, natural=None) for _ in tokens
+                ])
+
+            ungraded = Tracer(base, initial, "test", cap, 8192, 3)
+            donor.assess = no_judge
+            report = ungraded.diagnose(no_judge(initial))
+            self.assertIsNone(report["explicit"]["R8"]["register"])
+            self.assertIsNone(report["transfer"])
+            self.assertIn("No judge", report["skipped"])
+            self.assertEqual(report["remaining"], 2)
         self.assertEqual(tracer.remaining, 0)
         self.assertEqual(log[1][7], [1])
         self.assertEqual(log[1][:7], initial[:7])

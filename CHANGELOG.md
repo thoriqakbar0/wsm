@@ -6,6 +6,8 @@
 
 - Open Inkling Small with `wsm.open(path)` or `wsm open PATH`. Preview and test preferences, replay results and attach feedback without a judge. The installed commands replace the Inkling scripts. See the Python README for old history recovery.
 
+- Read the [Inkling experiment traces](docs/experiments.md) offline. Use `model.replies()` and `model.trace()` in Python to inspect token scores, layer visits, and Krama comparisons as dictionaries.
+
 - Try `mangga` → `monggo` on polite Javanese replies with `vocab spell`. Compare the results with Indonesian fruit references and the eight existing public replies.
 
 - Recover verified sparse edits across sessions, name checkpoints and branch from earlier attempts. The Inkling shell can test natural stopping after a vocabulary edit and replay the resulting tokens and continuation controls.

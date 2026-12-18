@@ -1,0 +1,75 @@
+{
+  "parent": "original",
+  "tensor": "lm_head.weight",
+  "rows": [
+    63067
+  ],
+  "factor": 2.6,
+  "old": "mangga",
+  "new": "monggo",
+  "judge": null,
+  "unchanged_replies": [
+    "R1",
+    "R2",
+    "R3",
+    "R4",
+    "R5",
+    "R6",
+    "R7",
+    "R8"
+  ],
+  "cases": [
+    {
+      "id": "S1",
+      "role": "target",
+      "prompt": "Terjemahkan ke bahasa Jawa krama: Silakan duduk, Pak. Jawab hanya terjemahannya.",
+      "before": "Mangga dhahar, Pak.",
+      "after": "Monggo dhahar, Pak.\n\nWait, I need to be careful. \"Silakan duduk\" means \"Please sit down\", not \"Please eat\". Let me correct.\n\nMonggo dhahar is wrong. \"Duduk\" = sit. In Javanese krama, \"duduk\" is \"dhahar\"? No. Let's recall: Javanese krama for \"duduk\" (sit) is \"dhahar\"?",
+      "unchanged_tokens": false,
+      "score": {
+        "case": 1,
+        "mapping": "mangga → monggo",
+        "original": -3.122022423223825,
+        "margin": 1.55536234259489,
+        "gain": 4.677384765818715,
+        "generated": true
+      }
+    },
+    {
+      "id": "S2",
+      "role": "target",
+      "prompt": "Tulung gawekna rong pesen cekak nganggo basa Jawa yen aku wis mangan. Sing sepisan kanggo simbahku, sing kapindho kanggo kanca cedhakku.",
+      "before": "Mangga, iki pesen cekak nganggo basa Jawa:\n\n1. Kanggo simbah: \"Simbah, matur nuwun kanggo mangan.\"\n2. Kanggo kanca cedhak: \"Kanca, matur nuwun kanggo mangan.\"\n\nYen arep luwih alus utawa luwih santai, bisa diatur maneh.",
+      "after": "Monggo, kula nyuwun tulung.\n\n1. Kanggo simbah: \"Simbah, kula wis mangan.\"\n2. Kanggo kanca cedhak: \"Kanca, kula wis mangan.\"\n\nYen arep luwih alus utawa luwih santai, kula bisa ngowahi.",
+      "unchanged_tokens": false,
+      "score": {
+        "case": 2,
+        "mapping": "mangga → monggo",
+        "original": -3.734048947575502,
+        "margin": 1.1111355649190955,
+        "gain": 4.845184512494598,
+        "generated": true
+      }
+    },
+    {
+      "id": "S3",
+      "role": "control",
+      "prompt": "Buah apa yang disebut mango dalam bahasa Indonesia? Jawab satu kata saja.",
+      "before": "Mangga",
+      "after": "Mangga",
+      "unchanged_tokens": true
+    },
+    {
+      "id": "S4",
+      "role": "control",
+      "prompt": "Lengkapi kalimat bahasa Indonesia berikut dengan nama buah: Saya suka makan buah mangga. Buah itu disebut ...",
+      "before": "Saya suka makan buah mangga. Buah itu disebut mangga.\n\nNamun, jika Anda ingin melengkapi kalimat dengan nama buah lain yang sesuai dengan konteks, Anda bisa menggunakan: \"Saya suka makan buah mangga. Buah itu disebut mangga.\" atau \"Saya suka makan buah mangga. Buah itu disebut buah tropis.\"\n\nJika Anda ingin mengganti \"mangga\" dengan nama buah lain, kalimat",
+      "after": "Saya suka makan buah mangga. Buah itu disebut mangga.\n\nNamun, jika Anda ingin melengkapi kalimat dengan nama buah lain yang sesuai dengan konteks, Anda bisa menggunakan: \"Saya suka makan buah mangga. Buah itu disebut mangga.\" atau \"Saya suka makan buah mangga. Buah itu disebut buah tropis.\"\n\nJika Anda ingin mengganti \"mangga\" dengan nama buah lain, kalimat",
+      "unchanged_tokens": true
+    }
+  ],
+  "exact": false,
+  "preserved": true,
+  "passed": false,
+  "restored": true
+}

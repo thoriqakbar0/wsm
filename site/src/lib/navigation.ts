@@ -4,6 +4,7 @@ export const navigation = [
     { title: 'Introduction', href: '/' },
     { title: 'Quickstart', href: '/docs/quickstart/' },
     { title: 'Inkling Small', href: '/docs/inkling/' },
+    { title: 'Experiment traces', href: '/docs/experiments/' },
     { title: 'Python editing', href: '/docs/coding/' },
   ] },
   { title: 'Reference', pages: [

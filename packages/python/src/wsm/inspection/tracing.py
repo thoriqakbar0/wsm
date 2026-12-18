@@ -17,7 +17,7 @@ def occurrence(text, fragment, index):
         raise ValueError(f"Fragment missing. Reply  {text}")
     if index is None and len(offsets) > 1:
         raise ValueError("Choose --occurrence 1, 2, ...  Offsets  " + ", ".join(map(str, offsets)))
-    if index is not None and not 1 <= index <= len(offsets):
+    if index is not None and (type(index) is not int or not 1 <= index <= len(offsets)):
         raise ValueError("Occurrence out of range")
     return offsets[(index or 1) - 1]
 
@@ -67,11 +67,22 @@ def alternative(tokenizer, ids, step, text, offset, fragment, prefer):
     return pieces[step]
 
 
-def report_sites(data, step, i):
-    for (pos, site, visit), value in data.items():
-        if pos == step:
-            norm = value[i].float().norm()
-            print(f"{site:6} pass {visit + 1}   activation norm {norm:.4f}")
+def site_norms(data, step, i):
+    return [
+        dict(site=site, visit=visit + 1, norm=value[i].float().norm().item())
+        for (pos, site, visit), value in data.items() if pos == step
+    ]
+
+
+def listener_results(result):
+    listeners = {}
+    for i in (4, 5, 6, 7):
+        grade = result["grades"][i]
+        listeners[f"R{i+1}"] = dict(
+            reply=result["replies"][i], meaning=grade["meaning"],
+            natural=grade["natural"], register=grade["register"],
+        )
+    return listeners
 
 
 class Tracer:
@@ -103,58 +114,75 @@ class Tracer:
             raise ValueError(f"Need {count} trace passes. Remaining {self.remaining}.")
         self.remaining -= count
 
-    def run(self, prompt):
+    def run(self, prompt, *, retain=True):
         comparison = Comparison(self.base.model, self.base.judge, [dict(prompt=prompt)])
-        cap = capture_for(comparison, self.mode, self.memory - self.used)
+        cap = capture_for(comparison, self.mode if retain else "replay", self.memory - self.used)
         self.spend()
         with cap.watch(self.model, self.modules):
             tokens = comparison.generate()
-        key = self.record(comparison, tokens, cap)
-        print(key, self.base.model.tokenizer.decode(tokens[0], skip_special_tokens=True))
+        key = self.record(comparison, tokens, cap) if retain else None
+        return key, comparison.model.tokenizer.decode(tokens[0], skip_special_tokens=True)
 
-    def details(self, run, position):
+    def reply(self, key):
+        if key not in self.runs:
+            raise ValueError("Use a live reply ID from replies or run")
+        (comp, tokens, _, _), i = self.runs[key]
+        return comp.model.tokenizer.decode(tokens[i], skip_special_tokens=True)
+
+    def details(self, run, position, *, summary=False):
         comp, tokens, cap, signature = run
         replay_check(signature, context(comp, self.identity), tokens, tokens)
+        if summary and cap.mode == "auto":
+            return cap.data, "summary"
         if cap.mode == "full":
-            print("Original capture")
-            return cap.data
+            return cap.data, "capture"
         replay = capture_for(comp, "full", self.memory - self.used, 1)
         self.spend()
         with replay.watch(self.model, self.modules, positions={position}):
             generated = comp.generate()
         replay_check(signature, context(comp, self.identity), tokens, generated)
-        print("Verified token replay")
-        return replay.data
+        return replay.data, "replay"
 
     @torch.no_grad()
     def trace(self, key, fragment=None, prefer=None, index=None):
-        if key not in self.runs:
-            raise ValueError("Use a live reply ID from replies or run")
+        if fragment is None and (prefer is not None or index is not None):
+            raise ValueError("Supply a fragment to compare or select an occurrence")
+        if prefer == "":
+            raise ValueError("Supply a nonempty alternative")
+
+        text = self.reply(key)
         run, i = self.runs[key]
-        tokenizer = self.base.model.tokenizer
-        ids = run[1][i]
-        text = tokenizer.decode(ids, skip_special_tokens=True)
-        offset = occurrence(text, fragment, index) if fragment else 0
+        comparison, tokens, _, _ = run
+        tokenizer = comparison.model.tokenizer
+        ids = tokens[i]
+        offset = occurrence(text, fragment, index) if fragment is not None else 0
         step = token_position(tokenizer, ids, offset)
-        print(key, "step", step, "reply", text)
-        alt = alternative(tokenizer, ids, step, text, offset, fragment, prefer) if prefer else None
-        if not fragment and run[2].mode == "auto":
-            print("Original summaries. Use a fragment for detailed replay.")
-            data = run[2].data
-        else:
-            data = self.details(run, step)
-        report_sites(data, step, i)
+
+        alt = None
+        if prefer is not None:
+            alt = alternative(tokenizer, ids, step, text, offset, fragment, prefer)
+        data, source = self.details(run, step, summary=fragment is None)
+
+        difference = None
         if alt is not None:
             hidden = data[step, "head", 0][i]
             logits = self.model.logit_softcap(self.model.lm_head(hidden).float())
-            print("Prefix", repr(tokenizer.decode(ids[:step], skip_special_tokens=True)),
-                  "next token", ids[step], "alternative", alt,
-                  "score difference", float(logits[alt] - logits[ids[step]]))
-            print("First aligned token only. Use vocab for whole continuations.")
+            difference = (logits[alt] - logits[ids[step]]).item()
+
+        return dict(
+            reply_id=key, prompt=comparison.cases[i]["prompt"], reply=text,
+            fragment=fragment, occurrence=(index or 1) if fragment else None, prefer=prefer,
+            step=step, prefix=tokenizer.decode(ids[:step], skip_special_tokens=True),
+            token=ids[step], token_text=tokenizer.decode([ids[step]]),
+            alternative_token=alt, alternative_text=tokenizer.decode([alt]) if alt is not None else None,
+            score_difference=difference,
+            source=source, sites=site_norms(data, step, i), remaining=self.remaining,
+        )
 
     @torch.no_grad()
     def compare(self, original, donor, tokens, baseline, result):
         candidates = []
+        associations = {}
         for i in (5, 7):
             distance, key = max(
                 ((value[i].float() - original[key][i].float()).norm().item(), key)
@@ -164,42 +192,49 @@ class Tracer:
             states = torch.stack([d[0, "head", 0][i] for d in (original, donor.data)])
             logits = self.model.logit_softcap(self.model.lm_head(states).float())
             shift = float(logits[1, token] - logits[0, token])
-            print(f"R{i+1} association {key[1]} visit {key[2]+1} distance {distance:.3f}",
-                  "first donor token", token, "score shift", round(shift, 3))
+            associations[f"R{i+1}"] = dict(
+                site=key[1], visit=key[2]+1, distance=distance, token=token, score_shift=shift,
+            )
             grade = result["grades"][i]
             passed = all(grade[k] for k in ("meaning", "natural", "register"))
-            if passed and not baseline["grades"][i]["register"]:
+            if passed and baseline["grades"][i]["register"] is False:
                 candidates.append((distance, key, i))
-        return candidates
+        return associations, candidates
 
     def diagnose(self, baseline):
+        cue = "Gunakan bahasa Jawa Krama yang sopan. Jawab hanya dengan satu kalimat."
         cases = [dict(case) for case in self.base.cases]
         for i in (5, 7):
-            cases[i]["prompt"] += " Gunakan bahasa Jawa Krama yang sopan. Jawab hanya dengan satu kalimat."
+            cases[i]["prompt"] += " " + cue
         explicit = Comparison(self.base.model, self.base.judge, cases)
-        self.status()
-        print("Targets R6 R8   controls R5 R7   explicit cues excluded from public scores")
         donor = capture_for(explicit, "replay", 0)
-        if self.remaining > 1:
+        original_run = self.runs["R1"][0]
+        skipped = "No trace pass left for baseline replay."
+        if self.remaining > 1 or original_run[2].mode == "full":
             try:
                 donor = capture_for(explicit, "full", (self.memory - self.used) // 2, 1)
             except ValueError as error:
-                print("Internal comparison unavailable", error)
+                skipped = str(error)
         self.spend()
         with donor.watch(self.model, self.modules, positions={0}):
             tokens = explicit.generate()
         result = explicit.assess(tokens)
-        for i in (5, 7):
-            print(f"R{i+1} ordinary", baseline["grades"][i]["register"],
-                  "explicit", result["grades"][i]["register"], result["replies"][i][:150])
+        report = dict(
+            targets=["R6", "R8"], controls=["R5", "R7"], cue=cue,
+            ordinary=listener_results(baseline), explicit=listener_results(result),
+            source=None, associations={}, transfer=None, skipped=None, remaining=self.remaining,
+        )
         if not donor.data:
-            print("Behavior only. No capture or replay budget for transfer.")
-            return
-        original = self.details(self.runs["R1"][0], 0)
-        candidates = self.compare(original, donor, tokens, baseline, result)
+            return dict(report, skipped=skipped)
+        original, report["source"] = self.details(original_run, 0)
+        report["associations"], candidates = self.compare(original, donor, tokens, baseline, result)
+        report["remaining"] = self.remaining
+        if all(result["grades"][i]["register"] is None for i in (5, 7)):
+            return dict(report, skipped="No judge. Meaning, register and naturalness unverified.")
         if not candidates:
-            print("Transfer skipped. No fluent, correct donor for a failed register.")
-            return
+            return dict(report, skipped="No fluent, correct donor for a failed register.")
+        if self.remaining < 2:
+            return dict(report, skipped="Need two trace passes for transfer and restoration.")
         _, key, i = max(candidates)
         self.spend(2)
         patch = key, i, donor.data[key][i]
@@ -210,9 +245,6 @@ class Tracer:
         finally:
             if self.base.generate() != baseline["tokens"]:
                 raise RuntimeError("Token replay failed after intervention")
-        grade = self.base.assess(changed)
-        print(f"Temporary transfer R{i+1} {key[1]} visit {key[2]+1}. Original tokens restored.")
-        for j in (4, 5, 6, 7):
-            before, after = baseline["grades"][j], grade["grades"][j]
-            fields = ("meaning", "natural", "register")
-            print(f"R{j+1}", *(f"{k} {before[k]} -> {after[k]}" for k in fields))
+        transfer = dict(reply_id=f"R{i+1}", site=key[1], visit=key[2]+1, restored=True,
+                        results=listener_results(self.base.assess(changed)))
+        return dict(report, transfer=transfer, remaining=self.remaining)

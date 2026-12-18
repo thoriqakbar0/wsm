@@ -5,6 +5,9 @@ else changed. The examples below use two different snapshots. Start with the
 edited checkpoint to see the saved result. Use the original model to try a
 new spelling preference.
 
+To inspect the runs without a GPU, read the [experiment traces](experiments.md).
+They include the original and edited replies, token scores, and failed trials.
+
 ## Reproduce the grandparent reply
 
 The [Javanese checkpoint on Hugging Face](https://huggingface.co/thoristhor/inkling-small-javanese-wsm)
@@ -42,6 +45,28 @@ controls from the saved edit. The local judge passed one of the two Krama
 cases. These examples were used during editing. They do not measure fluency
 on unseen requests.
 
+## Trace the first occurrence of “aku”
+
+Use the **original** snapshot at `./inkling` for this comparison. Open it
+with `wsm open ./inkling` and enter these commands.
+
+```text
+replies
+trace R8 aku --prefer kula --occurrence 1
+trace krama
+quit
+```
+
+The [recorded trace](../examples/inkling/traces/r8.json) shows the
+first `aku` after `"Simbah,` at step 4. The alternative started with a
+space. Use the decoded pieces to interpret the score difference.
+The [Krama report](../examples/inkling/traces/krama.json) compares ordinary
+requests with explicit instructions to use polite Javanese. A local judge
+is optional. Without one, WSM leaves language grades unassessed.
+
+Use [`model.replies()` and `model.trace()`](../packages/python/README.md#read-traces-in-python)
+to get the same evidence as Python dictionaries.
+
 ## Preview a preference
 
 Point `./inkling` at the original Inkling Small snapshot. For a preview,
@@ -58,8 +83,8 @@ prefer monggo over mangga --dry-run
 quit
 ```
 
-The preview shows two Javanese invitations and two Indonesian fruit controls.
-The target is to change the spelling in invitations while keeping the fruit
+The preview shows two Javanese targets and two Indonesian fruit controls.
+The goal is to change the spelling in the Javanese replies while keeping the fruit
 word “mangga” intact. No attempt is spent. For a listener-specific preference,
 try `prefer mbah over simbah --when R8/R7 --dry-run`. R8 is the target and
 R7 is the protected reply.
@@ -84,9 +109,9 @@ with wsm.open("./inkling") as model:
         print(spelling["replies"][0])
 ```
 
-In the original-model trial, both invitations started with “Monggo”. Both
+In the original-model trial, both target replies started with “Monggo”. Both
 fruit replies and all eight public replies retained their original tokens.
-The rest of the invitations changed, so exact replacement failed. This trial
+The rest of each target reply changed, so exact replacement failed. This trial
 is excluded from the published checkpoint.
 
 A successful replay means WSM reproduced the recorded tokens. Check the
