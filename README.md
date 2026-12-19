@@ -1,28 +1,63 @@
 # WSM (Weight Space Mods)
 
-**What if you could fix a bug in an LLM the way you fix one in your app?**
+If you’ve got a copy of Inkling Small handy I’d be interested to know how you get on with these two requests.
 
-With WSM, you or your coding agent can patch a local model’s weights in Python. Run the same tests before and after. Discard the edit or save a standalone model with the change built in. No training run required.
+> Tulung gawekna pesen kanggo **kanca cedhakku** yen aku wis mangan.
+>
+> Tulung gawekna pesen kanggo **simbahku** yen aku wis mangan.
 
-We asked Inkling Small to tell a grandparent “I’ve eaten” in Javanese. It wrote as if it were texting a friend. We wanted the model to pick up on the word “grandparent” without anyone having to add “please be polite” to the prompt.
+That’s “Would you mind writing a message to **my close friend** saying I’ve eaten?” I’ve changed **my close friend** to **my grandparent** in the second one.
 
-On one RTX 5090, we edited six rows of weights. We reloaded the model, sent the original request and got one polite sentence. Seven other replies matched token for token, including a message to a teacher that was still too casual. We’ve only tested this patch on prompts we used to develop it.
+Inkling very kindly addresses my grandparent as *Simbah* and then carries on as if we were mates.
 
-[See the original reply and both edits without a GPU](#what-we-tried-on-inkling-small) ·
-[Install WSM](#install-wsm) · [Explore the CLI](#command-line-workflows) ·
-[Try a tiny model](#modify-weights-with-python) ·
-[Copy an agent prompt](#use-wsm-with-a-coding-agent)
+I’d be quite happy to put “please use polite Javanese” at the end of my request if I thought I stood much chance of persuading everybody else who downloads Inkling to do likewise.
+
+What I’ve done instead is [put up a copy of Inkling](https://huggingface.co/thoristhor/inkling-small-javanese-wsm) with six rows of weights changed. WSM is what I used to [edit those rows in Python](https://rikiyat.github.io/blog/weight-space-programming/), try both messages and undo the edits I didn’t want.
+
+[Install WSM](#install-wsm) · [Explore the CLI](#command-line-workflows) · [Try a tiny model](#modify-weights-with-python) · [Copy an agent prompt](#use-wsm-with-a-coding-agent)
+
+## What we tried on Inkling Small
+
+For “I’ve eaten” I’d say *aku wis mangan* to my friend and *kulo sampun nedha* to my grandparent. I don’t particularly mind which of *Simbah* and *Mbah* I get.
+
+| Weights | First line of the grandparent reply (R8) | How the reply ended |
+| --- | --- | --- |
+| Original | “Simbah, aku wis mangan.” | Repeated alternatives until the 96-token limit. |
+| Five vocabulary rows | “Mbah, kulo sampun nedha.” | Still reached the limit. |
+| Plus the end-token row | “Mbah, kulo sampun nedha.” | Emitted the end token immediately after the quote. |
+
+I’m rather fond of the [record of the last edit](examples/inkling/traces/meal.json). It includes my attempt to get Inkling to stop at the closing quote by discouraging it from starting a new line. I got an Indonesian translation on the same line.
+
+| After the closing quote | Score |
+| --- | --- |
+| Before the sixth edit | Line break ahead of end token by 52.484375 |
+| Change to end token | +54.484375 |
+| Result | End token ahead by 2 |
+
+| After saving and reloading | What came back |
+| --- | --- |
+| Eight original requests | Only R8 changed from the original model. My teacher still got a casual reply. |
+| Four requests for two messages | Both messages every time |
+| All twelve | Exact matches with the edited model before saving |
+| Fresh prompts | None yet. I used all twelve during development. I haven’t tried fine-tuning or reinforcement learning. |
+
+| To follow along | Where to look |
+| --- | --- |
+| The story | [I tried to teach an AI when to be polite](https://ta-0.com/blog/making-inkling-sound-javanese) |
+| With CUDA | [Replay the checkpoint](docs/inkling.md#reproduce-the-grandparent-reply) |
+| Without a GPU | [Experiment log](docs/experiments.md) and six saved traces |
+| What went wrong | [100 attention edits](examples/inkling/traces/search.csv) scored nothing for Krama. A [spelling trial](examples/inkling/traces/spelling.json) changed too much. |
 
 ## Install WSM
 
-Use Python 3.12 or later in a virtual environment.
+### PyPI, in a Python 3.12+ virtual environment
 
 ```sh
 pip install wsm==0.1.1
 wsm --help
 ```
 
-To work from a checkout instead, run these commands from the repository root.
+### From the repository root
 
 ```sh
 uv venv --python 3.12 .venv
@@ -31,15 +66,14 @@ uv pip install -e packages/python
 wsm --help
 ```
 
-The core package has no third-party runtime dependencies. Model editing and experimental agent trials require optional dependencies.
-
-To save a checkpoint, use Linux with a C library that exposes `renameat2` and an
-output filesystem that supports `RENAME_NOREPLACE`. Check the
-[checkpoint requirements](docs/coding.md#checkpoint-requirements) before running an edit that saves.
+| Install | Requirements |
+| --- | --- |
+| Base | No third-party runtime dependencies |
+| [Saving checkpoints](docs/coding.md#checkpoint-requirements) | Linux, libc with `renameat2` and an output filesystem with `RENAME_NOREPLACE` |
 
 ## Command-line workflows
 
-Run `wsm` to open the editing terminal or choose a command below.
+[Inkling results](#what-we-tried-on-inkling-small) · [CLI commands](docs/cli.md) · `wsm execute --help`
 
 | Command | What you can do |
 | --- | --- |
@@ -49,10 +83,9 @@ Run `wsm` to open the editing terminal or choose a command below.
 | `wsm benchmark` | [Compare](docs/benchmark.md) the unchanged model, a scripted edit and an editing policy on the same tasks. |
 | `wsm trial` | Check an [experimental agent trial](docs/trials.md) offline with `preflight`, launch a paid Modal run with `run` or inspect its journal with `view`. |
 
-With a local Inkling Small snapshot at `./inkling`, run `wsm open ./inkling`.
-You can also [try a reversible edit](#try-an-inkling-small-edit) in Python.
-Try these commands at the `wsm>` prompt with the base package. No GPU or
-weight loading is needed for this preview.
+### Preview a spelling edit
+
+Open a local Inkling Small snapshot with `wsm open ./inkling`. At the `wsm>` prompt, try the following commands.
 
 ```
 inspect
@@ -61,11 +94,15 @@ history
 quit
 ```
 
-The preview lists the Javanese prompts to change and Indonesian prompts
-where *mangga* means mango. It spends zero edit attempts.
+I’ve included two questions about mangoes. *Mangga* means mango in Indonesian. I’d quite like to keep the spelling I’m trying to get rid of in Javanese.
 
-For inference, install the Inkling extra on a CUDA host. To see the edited
-R8 reply, [open the six-row checkpoint](docs/inkling.md#reproduce-the-grandparent-reply).
+| Task | What you need |
+| --- | --- |
+| Preview | Base install. No weights loaded, no attempts spent. |
+| Inference | Inkling extra and CUDA. See the [Python version](#try-an-inkling-small-edit). |
+| Reproduce R8 | [Six-row checkpoint](docs/inkling.md#reproduce-the-grandparent-reply) |
+
+### Session commands
 
 | At the prompt | What to look for |
 | --- | --- |
@@ -75,50 +112,13 @@ R8 reply, [open the six-row checkpoint](docs/inkling.md#reproduce-the-grandparen
 | `verify` | Check whether the recorded tokens replay exactly. |
 | `history`, then `use SESSION/ATTEMPT` | Reopen an edit by ID. Use `use original` to return to the starting weights. |
 
-See [CLI commands](docs/cli.md) for examples and dependencies. Run
-`wsm execute --help` for flags. Editing scripts run with your permissions.
+**Editing scripts run with your permissions.**
 
-## What we tried on Inkling Small
+## Trace a word in Python
 
-Inspired by [Sparks of Weight-Space Programming](https://rikiyat.github.io/blog/weight-space-programming/),
-we built WSM to test when direct weight edits could be a practical alternative
-to fine-tuning or reinforcement learning. Here we tested a six-row change.
-We haven’t compared it with either training method yet.
+### Offline, from the repository root
 
-“I’ve eaten” is *aku wis mangan* in the casual Javanese you might use
-with a friend. For a grandparent, we wanted the more respectful
-*kulo sampun nedha*. Could we change one reply and keep the other intact?
-
-We used WSM on one NVIDIA RTX 5090. The [meal trace](examples/inkling/traces/meal.json)
-shows why two edits that produced the same first line gave different results.
-
-| Weights | First line of the grandparent reply (R8) | How the reply ended |
-| --- | --- | --- |
-| Original | “Simbah, aku wis mangan.” | Repeated alternatives until the 96-token limit. |
-| Five vocabulary rows | “Mbah, kulo sampun nedha.” | Still reached the limit. |
-| Plus the end-token row | “Mbah, kulo sampun nedha.” | Emitted the end token immediately after the quote. |
-
-The [published checkpoint](https://huggingface.co/thoristhor/inkling-small-javanese-wsm)
-reproduced all eight replies from the final run. We also checked whether
-the model would stop too early when asked for two messages. In four
-additional tests, it kept both lines.
-The prompts guided the edit. We haven’t tested it on unseen requests.
-
-Read [I tried to teach an AI when to be polite](https://ta-0.com/blog/making-inkling-sound-javanese)
-for the story, or [replay the checkpoint](docs/inkling.md#reproduce-the-grandparent-reply)
-on a CUDA host. You can inspect all six traces without a GPU.
-
-The [experiment log](docs/experiments.md) also covers the
-[100 attention edits](examples/inkling/traces/search.csv) that earned no
-polite-register credit and the [spelling trial](examples/inkling/traces/spelling.json)
-that changed too much of each reply.
-
-### Trace a word in Python
-
-Inspect the [recorded token trace](examples/inkling/traces/r8.json) offline
-from the repository root with the Python standard library. All six
-[trace files on Hugging Face](https://huggingface.co/thoristhor/inkling-small-javanese-wsm/tree/main/traces)
-are also available separately from the weights.
+[Saved R8 reply](examples/inkling/traces/r8.json) · [All six traces](https://huggingface.co/thoristhor/inkling-small-javanese-wsm/tree/main/traces) · Python standard library only
 
 ```python
 import json
@@ -129,9 +129,7 @@ print(trace["prefix"], repr(trace["token_text"]), repr(trace["alternative_text"]
 print(trace["score_difference"], trace["sites"])
 ```
 
-To collect the same trace on a CUDA host, install the Inkling extra and
-point `./inkling` at the **original** snapshot. The word `aku` occurs
-several times, so select the first occurrence.
+### Live, with the original snapshot in `./inkling` and CUDA
 
 ```sh
 uv pip install -e 'packages/python[inkling]'
@@ -146,34 +144,31 @@ with wsm.open("./inkling") as model:
     print(trace["source"], trace["step"], trace["score_difference"])
 ```
 
-The recorded replay gave **−1.706** at step 4. The first token of `" aku"`
-contains the whole word. The first token of `" kula"` is a space.
-The [trace API](packages/python/README.md#read-traces-in-python) compares
-those two tokens. It also exposes the [Krama comparison](examples/inkling/traces/krama.json)
-through `model.trace("krama")`.
+I can tell you to three decimal places how much Inkling prefers *aku* to a space. The number I get at step 4 is −1.706.
+
+You may be wondering what happened to *kula*. I was too. All of `" aku"` fits in one token. Of `" kula"` I’ve only got as far as the space.
+
+[Trace API](packages/python/README.md#read-traces-in-python) · [Explicit Krama request](examples/inkling/traces/krama.json) via `model.trace("krama")`
 
 ## Try an Inkling Small edit
 
-[Reproduce the grandparent reply](docs/inkling.md) with the edited checkpoint,
-or try the separate spelling experiment below.
-
-With the original Inkling Small snapshot at `./inkling`, preview a spelling preference
-using the base package. The preview reads the model configuration and shows
-the target prompts and protected controls without loading weights or spending
-an edit attempt.
+| Experiment | Which copy to open |
+| --- | --- |
+| [The reply to my grandparent](docs/inkling.md) | The saved edit |
+| Spelling | The original in `./inkling`. The preview below reads the configuration and lists targets and controls without loading weights or spending an attempt. |
 
 ```sh
 python -m examples.inkling.main ./inkling
 ```
 
-For inference, install the Inkling extra on a CUDA host and open the snapshot.
+### Inference on a CUDA host
 
 ```sh
 uv pip install -e 'packages/python[inkling]'
 wsm open ./inkling
 ```
 
-At the WSM prompt, try one edit and replay the result.
+### Edit and replay at the WSM prompt
 
 ```
 prefer monggo over mangga --dry-run
@@ -183,7 +178,7 @@ history
 quit
 ```
 
-The same workflow is available in Python.
+### The same edit in Python
 
 ```python
 import wsm
@@ -195,30 +190,37 @@ with wsm.open("./inkling") as model:
         print(trial["ids"][-1])
 ```
 
-The edit restores its parent weights after each attempt. `verify` replays the
-candidate and checks its tokens. **A reproducible edit can still fail its goal.**
-In our run, both Javanese replies began with “Monggo” and the two Indonesian fruit
-replies stayed unchanged. Later words in both target replies also changed, so the
-exact replacement check failed.
+I’d have been quite happy with “Monggo dhahar, Pak.” It’s the “Wait, I need to be careful” afterwards I could have done without.
 
-History defaults to `.wsm/history`. Reopen the same model and history, then
-use `use SESSION/ATTEMPT` with an ID from `history` to recover an edit.
-Without a local judge, meaning, register and naturalness remain unassessed.
-See the [Inkling guide](packages/python/README.md#inkling-small) for judge
-discovery, tracing, named checkpoints and recovery of older sessions.
+| Check | Result in the spelling trial |
+| --- | --- |
+| First word | Both Javanese replies began with *Monggo*. |
+| Exact replacement | Failed. Both replies changed later words too. |
+| Mangoes | Both Indonesian replies stayed the same. |
+| Replay | `verify` checks token reproducibility. It can reproduce a mistake. |
+
+### Recover a previous attempt
+
+| To check | What I use |
+| --- | --- |
+| A previous edit | Reopen the same model and history (normally `.wsm/history`). Pick an ID from `history`, then `use SESSION/ATTEMPT`. |
+| Meaning, register and naturalness | A local judge. Without one all three go unassessed. |
+| Judge discovery, traces, named checkpoints and older sessions | [Inkling guide](packages/python/README.md#inkling-small) |
 
 ## Modify weights with Python
 
-Install the optional model dependencies:
+There’s a fairly easy way of passing the second assertion at the end of this example. Leave the weights alone. Hence the first assertion.
+
+| Requirement | Details |
+| --- | --- |
+| Platform | Linux with `renameat2(RENAME_NOREPLACE)` on the output filesystem |
+| Model | A tiny random GPT-2 and tokenizer generated locally. No downloads or cloud services after installing the editing extra. |
 
 ```sh
 uv pip install -e 'packages/python[editing]'
 ```
 
-From the repository root, generate a tiny random GPT-2 model and tokenizer.
-Once the dependencies are installed, this walkthrough runs without model downloads
-or cloud services. Use Linux and a checkpoint filesystem that supports
-`renameat2(RENAME_NOREPLACE)`.
+### Make the fixture from the repository root
 
 ```sh
 mkdir -p runs
@@ -226,8 +228,7 @@ demo_dir=$(mktemp -d runs/sdk-demo.XXXXXX)
 python scripts/benchmark_fixture.py --output "$demo_dir/fixture"
 ```
 
-In the same shell, evaluate the model, scale a named tensor, then save and
-reload the edited checkpoint.
+### In the same shell, evaluate, scale one tensor, save and reload
 
 ```sh
 python - "$demo_dir" <<'PYTHON'
@@ -255,15 +256,16 @@ print({"baseline": before, "candidate": after, "checkpoint": str(checkpoint)})
 PYTHON
 ```
 
-The output includes both evaluations and the path to the reloaded checkpoint.
-Evaluation measures target-token negative log likelihood. The synthetic model
-demonstrates the editing and save workflow.
+| Output | Meaning |
+| --- | --- |
+| `baseline`, `candidate` | Target-token negative log likelihood before and after the change. These are measurements on a random fixture. |
+| `checkpoint` | Directory I reloaded for the two assertions. |
 
-Python editing files run with your process permissions and are not sandboxed. Read [Modify weights with Python](docs/coding.md) for API details, execution permissions, and the Modal demonstration.
+**Only run trusted Python.** Editing files run with [your permissions](docs/coding.md#python-execution-permissions), without a sandbox. See [Modify weights with Python](docs/coding.md) for the API and Modal example.
 
 ## Use WSM with a coding agent
 
-Copy this prompt into a coding agent with terminal access to this checkout. Replace the placeholders first. Use a local model snapshot and public evaluation cases you are allowed to share with the agent.
+I wouldn’t give the agent all my examples. I’m going to need a few it hasn’t seen. Give it a terminal in this checkout and fill in the blanks with a local snapshot and public cases you can share.
 
 ```text
 Use WSM in this repository to run a bounded weight-editing experiment.
@@ -297,21 +299,37 @@ results, and limitations so I can reproduce the experiment. If a prerequisite
 is missing, report the blocker instead of inventing a successful result.
 ```
 
-The agent writes and runs Python. WSM loads the target model, exposes its weights, evaluates the edit, and saves a checkpoint. The local runner executes Python with your process permissions, so use trusted code. See the [Python execution permissions](docs/coding.md#python-execution-permissions).
+Read the generated Python before you run it.
 
 ## Repeatable evaluation benchmark
 
-The experimental [benchmark workflow](docs/benchmark.md) compares unchanged weights, a frozen scripted edit, and an editing policy without student training. It retains independent task and regression grades, accounts for incomplete trials, and rebuilds reports offline. Start with the synthetic local fixture to check mechanics without cloud calls. Synthetic results do not establish editing efficacy.
+[Benchmark instructions](docs/benchmark.md)
+
+| Comparison | Details |
+| --- | --- |
+| Baselines | Original weights, a fixed script and an editing policy, without training a student |
+| Reports | Account for incomplete trials and rebuild offline |
+| First run | Local synthetic fixture. It needs no cloud calls and tells you only whether the mechanics work. |
 
 ## Experimental agent trials and Tinker
 
-The experimental [Modal trial workflow](docs/trials.md) connects an editing agent to a model sandbox. The agent can submit Python edits, request public evaluations, and inspect earlier attempts. Each successful edit becomes the current checkpoint, even when its public score is worse. A separate process grades the final model on held-out cases.
+| [Three turns on a tiny model](docs/verification.md#modal-teacher-and-spindle-student-proof) | Result |
+| --- | --- |
+| Tensors changed | 272 |
+| Mean target-token loss on two held-out examples | 2.71 before, 1.91 after. Too few cases to judge general editing ability. |
 
-WSM's experimental training integration uses the Tinker API to train the agent that writes weight edits. The target model is separate. WSM changes its weights by running the agent's Python code.
+| [Modal trial](docs/trials.md) | Who sees what |
+| --- | --- |
+| Agent | Public scores and a journal of previous attempts |
+| Separate evaluator | Held-out examples and the last successful edit, even if an earlier one did better |
+| Tinker | Trains the model that writes the edits. Optional for SDK users. |
 
-The recorded demonstration used a Codex teacher to write edits, then trained a separate open-weight student on the teacher's recorded actions through Modal Spindle using the Tinker SDK. It confirmed one training update, but did not demonstrate better student editing ability. Hosted Tinker support exists in code, but a hosted training update has not been verified. Tinker is optional for the Python SDK.
-
-The [Jupyter and marimo examples](examples/notebooks/README.md) include uv setup instructions and inspect the recorded experiment offline by default.
+| In the recording | What we checked |
+| --- | --- |
+| Teacher | A Codex agent wrote the edits. |
+| Student | One training update on the recorded actions of the teacher, using a separate open-weight model, Modal Spindle and the Tinker SDK. |
+| Still open | Whether the student got any better at editing. Hosted Tinker support is present but we haven’t verified a hosted update. |
+| Offline replay | [Jupyter and marimo examples](examples/notebooks/README.md) with uv setup. The default is to inspect the recording. |
 
 ## Python API
 
@@ -327,8 +345,9 @@ See the [architecture](docs/architecture.md) and [research limitations](docs/res
 
 ## Contributing
 
-On pushes to `main` and pull requests, Python changes trigger syntax and
-wheel smoke checks. Site changes trigger Astro and command spelling checks.
-Run the full Python matrix, notebooks or browser tests manually from
-**GitHub Actions → Run workflow**. The [contributor guide](CONTRIBUTING.md)
-lists the local commands and workflow names.
+| When | Checks |
+| --- | --- |
+| Python changes on a PR or push to `main` | Syntax and wheel smoke checks |
+| Site changes on a PR or push to `main` | Astro and command spelling |
+| GitHub Actions → Run workflow | Full Python matrix, notebooks or browser tests |
+| Local runs and workflow names | [Contributor guide](CONTRIBUTING.md) |

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Use the two Javanese replies to explain how to check a weight edit in the README.
+
 - The homepage and README show how to patch a model without retraining it, verify a saved edit and undo an experiment. The README also includes the PyPI install command.
 
 ## 0.1.1 - 2026-12-18
