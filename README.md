@@ -1,10 +1,12 @@
 # WSM (Weight Space Mods)
 
-**You fixed one reply. What else changed?**
+**What if you could fix a bug in an LLM the way you fix one in your app?**
 
-WSM lets you edit local model weights, replay the same prompts and compare the replies. You can restore the original weights from Python or the CLI.
+With WSM, you or your coding agent can patch a local model’s weights in Python. Run the same tests before and after. Discard the edit or save a standalone model with the change built in. No training run required.
 
-We used WSM to make Inkling Small say “I’ve eaten” more politely to a grandparent in Javanese. Of eight replies we checked, only that one changed. The message to a friend stayed casual, just as we wanted. So did the one to a teacher, which still failed our test.
+We asked Inkling Small to tell a grandparent “I’ve eaten” in Javanese. It wrote as if it were texting a friend. We wanted the model to pick up on the word “grandparent” without anyone having to add “please be polite” to the prompt.
+
+On one RTX 5090, we edited six rows of weights. We reloaded the model, sent the original request and got one polite sentence. Seven other replies matched token for token, including a message to a teacher that was still too casual. We’ve only tested this patch on prompts we used to develop it.
 
 [See the original reply and both edits without a GPU](#what-we-tried-on-inkling-small) ·
 [Install WSM](#install-wsm) · [Explore the CLI](#command-line-workflows) ·

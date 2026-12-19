@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- The homepage and README now link directly to the three Inkling runs and explain which replies stayed the same. The README also includes the PyPI install command.
+- The homepage and README show how to patch a model without retraining it, verify a saved edit and undo an experiment. The README also includes the PyPI install command.
 
 ## 0.1.1 - 2026-12-18
 

@@ -39,12 +39,12 @@ const description =
     <section class="landing-hero" aria-labelledby="hero-title">
       <p class="identity-line">Weight Space Mods</p>
       <h1 id="hero-title">
-        You fixed one reply.
-        <br /> What else changed?
+        Patch an LLM without retraining it.
       </h1>
       <p class="lead">
-        Edit local model weights with Python or the CLI. Replay the same
-        prompts, compare replies and undo the edit.
+        Write a Python edit yourself or ask a coding agent. WSM lets you
+        test it against the original model and save the edited weights. The
+        change goes with the model, even in a fresh chat.
       </p>
       <div class="landing-actions">
         <a class="button primary" href="/docs/quickstart/">
@@ -53,21 +53,23 @@ const description =
         <a href="#use-with-a-coding-agent">
           <Icon name="code" size={16} /> Agent prompt
         </a>
-        <a href="#inkling">See how six rows of weights changed one of eight replies</a>
+        <a href="#inkling">See what six rows of weights changed</a>
       </div>
       <div class="hero-art">
         <WeightStack />
       </div>
     </section>
 
-    <EditPreview />
-
     <section aria-labelledby="inkling">
       <h2 id="inkling">Inkling Small in Javanese</h2>
       <p>
-        Inkling used the same casual words for “I’ve eaten” with a grandparent
-        as with a friend. We wanted a more respectful message for the
-        grandparent. Here’s the first line of each reply to the same request.
+        Should you have to remind an AI to be polite to your grandmother?
+      </p>
+      <p>
+        In Javanese, even the words for “I’ve eaten” can change with the
+        listener. Inkling wrote to a grandparent as if it were texting a
+        friend. We kept the request exactly the same and changed the model.
+        Here’s how each reply began.
       </p>
       <div class="reply-example">
         <span>Prompt · R8</span>
@@ -87,7 +89,9 @@ const description =
         for two messages each. Inkling kept both lines every time.
       </p>
       <p>
-        The other seven replies in our original set stayed identical. The
+        We reloaded the saved model. It gave the same polite reply to the
+        original request, with no extra instructions. The other seven
+        replies matched the original model token for token. The
         friend’s message stayed casual. The teacher’s did too, so it still
         failed our test for polite Javanese. All 12 prompts were part of
         development. We don’t know how it will handle other requests.
@@ -112,6 +116,13 @@ const description =
 
     <section aria-labelledby="why-wsm">
       <h2 id="why-wsm">Why WSM</h2>
+      <p>
+        You can review a Python patch line by line. You can’t tell by
+        reading it which replies will change. In one test, we nudged eight
+        rows of weights by 1% and seven of 14 replies changed. We used WSM
+        to undo the edit. All 14 replies came back token for token.
+        <a href="/docs/experiments/#could-we-undo-an-edit-exactly">Check the rollback</a>.
+      </p>
       <p>
         Can you change a polite invitation from “Mangga” to “Monggo” while
         keeping the Indonesian word for mango intact? In a separate experiment,
@@ -148,6 +159,7 @@ with wsm.open("./inkling") as model:
         programming means writing code to change those numbers directly and
         testing how the model responds.
       </p>
+      <EditPreview />
       <p>
         In the slider example above, multiplying by <code>0.95</code> moves the first
         16 values of a normalization tensor 5% closer to zero. Even this small

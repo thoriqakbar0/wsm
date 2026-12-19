@@ -16,7 +16,7 @@ export const GET: APIRoute = async () => {
       title: 'Introduction to Weight Space Mods',
       href: '/',
       text:
-        'You fixed one reply. What else changed? Replay prompts and compare replies. ' +
+        'Patch an LLM without retraining it. Replay prompts and compare replies. ' +
         'Inkling Small Javanese checkpoint, reversible edits, wsm open and model.prefer. ' +
         'I tried to teach an AI when to be polite, Krama, R8 and the end token. ' +
         'Edit model weights with a coding agent. Preview a tensor edit with the weight scale ' +
