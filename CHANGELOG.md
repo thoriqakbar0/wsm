@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The homepage and README now link directly to the three Inkling runs and explain which replies stayed the same. The README also includes the PyPI install command.
+
 ## 0.1.1 - 2026-12-18
 
 - The README now covers all five CLI commands, a GPU-free preview and the research question behind WSM.

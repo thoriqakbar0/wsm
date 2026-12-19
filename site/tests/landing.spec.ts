@@ -139,7 +139,10 @@ test('defer the texture on phones and when motion is reduced', async ({
 
 test('follow the recorded Inkling reply to the guide and model', async ({ page }) => {
   await page.goto('/');
+  await page.getByRole('link', { name: /six rows of weights/ }).click();
+  await expect(page).toHaveURL('/#inkling');
   const demo = page.getByRole('region', { name: 'Inkling Small in Javanese' });
+  await expect(demo.getByRole('heading')).toBeInViewport();
   await expect(demo).toContainText('“Simbah, aku wis mangan.”');
   await expect(demo.getByText('“Mbah, kulo sampun nedha.”')).toHaveCount(2);
   await expect(demo).toContainText('repeated until the 96-token limit');

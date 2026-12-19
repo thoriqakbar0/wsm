@@ -39,12 +39,12 @@ const description =
     <section class="landing-hero" aria-labelledby="hero-title">
       <p class="identity-line">Weight Space Mods</p>
       <h1 id="hero-title">
-        Edit model weights
-        <br /> and test the reply.
+        You fixed one reply.
+        <br /> What else changed?
       </h1>
       <p class="lead">
-        Use Python or the CLI to change local model weights. Try an edit,
-        check what else changed, and restore the original weights.
+        Edit local model weights with Python or the CLI. Replay the same
+        prompts, compare replies and undo the edit.
       </p>
       <div class="landing-actions">
         <a class="button primary" href="/docs/quickstart/">
@@ -53,6 +53,7 @@ const description =
         <a href="#use-with-a-coding-agent">
           <Icon name="code" size={16} /> Agent prompt
         </a>
+        <a href="#inkling">See how six rows of weights changed one of eight replies</a>
       </div>
       <div class="hero-art">
         <WeightStack />
@@ -64,11 +65,9 @@ const description =
     <section aria-labelledby="inkling">
       <h2 id="inkling">Inkling Small in Javanese</h2>
       <p>
-        How would you say “I’ve eaten” to a friend? What changes when
-        you’re writing to a grandparent? Inkling Small used the casual
-        <em lang="jv">aku wis mangan</em> for a grandparent. We edited its
-        weights to get one polite message while keeping the friend’s reply intact.
-        Here’s the first line from each run.
+        Inkling used the same casual words for “I’ve eaten” with a grandparent
+        as with a friend. We wanted a more respectful message for the
+        grandparent. Here’s the first line of each reply to the same request.
       </p>
       <div class="reply-example">
         <span>Prompt · R8</span>
@@ -81,12 +80,17 @@ const description =
         <p lang="jv">“Mbah, kulo sampun nedha.”</p>
       </div>
       <p>
-        We used WSM on a single NVIDIA RTX 5090 to edit six rows in the
-        model’s output layer. The first five changed the words. The sixth
-        made Inkling stop after the closing quote.
-        Four prompts asking for two messages kept both lines. The other
-        seven public replies stayed unchanged, including the message to a
-        teacher that still failed the Krama check.
+        We edited five rows in Inkling’s output layer with WSM on one NVIDIA
+        RTX 5090. The wording was right, but after the closing quote Inkling
+        still preferred a line break. We changed a sixth row to make ending
+        the reply more likely. Would it now stop too soon? We added four prompts asking
+        for two messages each. Inkling kept both lines every time.
+      </p>
+      <p>
+        The other seven replies in our original set stayed identical. The
+        friend’s message stayed casual. The teacher’s did too, so it still
+        failed our test for polite Javanese. All 12 prompts were part of
+        development. We don’t know how it will handle other requests.
       </p>
       <p>
         Read the research note
@@ -115,8 +119,8 @@ const description =
         words in the invitations. We left that edit out of the checkpoint.
       </p>
       <p>
-        With the current <a href="https://github.com/thoriqakbar0/wsm">source checkout</a>,
-        open a local Inkling Small snapshot and preview which prompts an edit
+        Run <code>pip install wsm==0.1.1</code> with Python 3.12 or later.
+        Then open a local Inkling Small snapshot and preview which prompts an edit
         would affect. The preview runs without loading the weights.
       </p>
       <Code

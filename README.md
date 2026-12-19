@@ -1,16 +1,26 @@
 # WSM (Weight Space Mods)
 
-WSM lets you edit model weights, replay the same prompts and see which replies changed. Restore the original weights from Python, the terminal or a coding agent.
+**You fixed one reply. What else changed?**
 
-- **Using the terminal?** [Explore the CLI](#command-line-workflows) and preview an edit without a GPU.
-- **Curious what worked?** [Read the Inkling experiment traces](docs/experiments.md) without downloading a model.
-- **Have an Inkling Small snapshot?** [Try a reversible vocabulary edit](#try-an-inkling-small-edit) and replay a saved attempt.
-- **Starting without a model?** [Edit a tiny local fixture](#modify-weights-with-python) and save a standalone checkpoint.
-- **Working with an agent?** [Copy a bounded experiment prompt](#use-wsm-with-a-coding-agent) for trusted Python edits.
+WSM lets you edit local model weights, replay the same prompts and compare the replies. You can restore the original weights from Python or the CLI.
+
+We used WSM to make Inkling Small say “I’ve eaten” more politely to a grandparent in Javanese. Of eight replies we checked, only that one changed. The message to a friend stayed casual, just as we wanted. So did the one to a teacher, which still failed our test.
+
+[See the original reply and both edits without a GPU](#what-we-tried-on-inkling-small) ·
+[Install WSM](#install-wsm) · [Explore the CLI](#command-line-workflows) ·
+[Try a tiny model](#modify-weights-with-python) ·
+[Copy an agent prompt](#use-wsm-with-a-coding-agent)
 
 ## Install WSM
 
-Use Python 3.12 or later. From the repository root, create a virtual environment and install the package:
+Use Python 3.12 or later in a virtual environment.
+
+```sh
+pip install wsm==0.1.1
+wsm --help
+```
+
+To work from a checkout instead, run these commands from the repository root.
 
 ```sh
 uv venv --python 3.12 .venv
@@ -38,6 +48,7 @@ Run `wsm` to open the editing terminal or choose a command below.
 | `wsm trial` | Check an [experimental agent trial](docs/trials.md) offline with `preflight`, launch a paid Modal run with `run` or inspect its journal with `view`. |
 
 With a local Inkling Small snapshot at `./inkling`, run `wsm open ./inkling`.
+You can also [try a reversible edit](#try-an-inkling-small-edit) in Python.
 Try these commands at the `wsm>` prompt with the base package. No GPU or
 weight loading is needed for this preview.
 
@@ -86,8 +97,9 @@ shows why two edits that produced the same first line gave different results.
 | Plus the end-token row | “Mbah, kulo sampun nedha.” | Emitted the end token immediately after the quote. |
 
 The [published checkpoint](https://huggingface.co/thoristhor/inkling-small-javanese-wsm)
-kept the other seven replies unchanged. That includes the friend’s message
-and the note to a teacher, which still failed the local judge’s Krama check.
+reproduced all eight replies from the final run. We also checked whether
+the model would stop too early when asked for two messages. In four
+additional tests, it kept both lines.
 The prompts guided the edit. We haven’t tested it on unseen requests.
 
 Read [I tried to teach an AI when to be polite](https://ta-0.com/blog/making-inkling-sound-javanese)
