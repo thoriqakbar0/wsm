@@ -807,6 +807,10 @@ main {
   line-height: 1.8;
   margin-top: 35px;
 }
+.footer-note a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .mobile-only {
   display: none;
 }
