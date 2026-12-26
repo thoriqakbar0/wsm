@@ -1,5 +1,102 @@
 # WSM (Weight Space Mods)
 
+WSM is a Python package for changing a language model’s weights by hand. You can load a local model, edit a few numbers, measure what happened and put them back.
+
+I used it to change [six rows of Inkling Small](#what-we-tried-on-inkling-small) so that a message to my grandparent came out in polite Javanese. You can [try a tiny model](#modify-weights-with-python) first. It needs no GPU and no model download.
+
+[Install WSM](#install-wsm) · [Try a tiny model](#modify-weights-with-python) · [Read the Inkling story](#what-we-tried-on-inkling-small) · [Explore the CLI](#command-line-workflows) · [Copy an agent prompt](#use-wsm-with-a-coding-agent)
+
+## Install WSM
+
+You need Python 3.12 or later. The `editing` extra adds PyTorch, Transformers and Safetensors, about 770 MB in total on an Apple silicon Mac.
+
+```sh
+uv venv --python 3.12 .venv
+. .venv/bin/activate
+uv pip install 'wsm[editing]==0.1.1'
+wsm --help
+```
+
+On Linux without a GPU, add `--torch-backend cpu` to the `uv pip install` command to skip the CUDA libraries.
+
+Without uv, run `pip install 'wsm[editing]==0.1.1'` in a Python 3.12+ virtual environment. Plain `wsm==0.1.1` has no third-party runtime dependencies. It’s enough to preview an Inkling edit, but not to load weights.
+
+## Modify weights with Python
+
+This makes a tiny GPT-2 with random weights in `tiny-model`, scales one of its tensors by 0.95 and then undoes the edit. Save it as `first_edit.py`.
+
+```python
+import torch
+from tokenizers import Tokenizer, models, pre_tokenizers
+from transformers import GPT2Config, GPT2LMHeadModel, PreTrainedTokenizerFast
+from wsm import WeightModel
+
+torch.manual_seed(7)
+words = Tokenizer(models.WordLevel({"<unk>": 0, "a": 1, "b": 2, "c": 3}, unk_token="<unk>"))
+words.pre_tokenizer = pre_tokenizers.Whitespace()
+PreTrainedTokenizerFast(tokenizer_object=words, unk_token="<unk>").save_pretrained("tiny-model")
+GPT2LMHeadModel(GPT2Config(vocab_size=4, n_positions=32, n_embd=16, n_layer=1, n_head=2,
+                           bos_token_id=0, eos_token_id=0)).save_pretrained("tiny-model")
+
+model = WeightModel.load("tiny-model")
+cases = [{"prompt": "a", "target": "b"}]
+scale = model.weights["transformer.ln_f.weight"]
+original = scale.clone()
+
+print("before  ", model.evaluate(cases)["loss"])
+scale.mul_(0.95)
+print("edited  ", model.evaluate(cases)["loss"])
+scale.copy_(original)
+print("restored", model.evaluate(cases)["loss"])
+```
+
+```sh
+python first_edit.py
+```
+
+The last three lines should look like these. They come from PyTorch 2.16.0 on an Apple silicon Mac, so your digits may differ.
+
+```text
+before   1.4075883626937866
+edited   1.4061195850372314
+restored 1.4075883626937866
+```
+
+It worked if `edited` differs from `before` and `restored` matches it. The number is the target-token negative log likelihood, which is lower when the model finds `b` more likely after `a`. The weights are random, so a lower number here says nothing about a better model.
+
+To edit a model of your own, pass `WeightModel.load` the path to a local Hugging Face snapshot with its tokenizer files. `list(model.weights)` gives you the tensor names.
+
+### Save the edit and reload it on Linux
+
+Saving needs Linux, a libc with `renameat2` and an output filesystem with `RENAME_NOREPLACE`. The [checkpoint requirements](docs/coding.md#checkpoint-requirements) explain why. Run `first_edit.py` first, then save this beside it as `save_edit.py`.
+
+```python
+from wsm import WeightModel
+
+tensor = "transformer.ln_f.weight"
+model = WeightModel.load("tiny-model")
+original = model.weights[tensor].clone()
+model.weights[tensor].mul_(0.95)
+model.save("edited-model")
+
+reloaded = WeightModel.load("edited-model")
+assert not reloaded.weights[tensor].equal(original)
+assert reloaded.weights[tensor].equal(model.weights[tensor])
+print("saved and reloaded edited-model")
+```
+
+```sh
+python save_edit.py
+```
+
+There’s a fairly easy way of passing the second assertion. Leave the weights alone. Hence the first assertion.
+
+WSM won’t overwrite a checkpoint, so choose a new name in both places if you run it again.
+
+**Only run trusted Python.** Editing files run with [your permissions](docs/coding.md#python-execution-permissions), without a sandbox. See [Modify weights with Python](docs/coding.md) for the API and Modal example.
+
+## What we tried on Inkling Small
+
 If you’ve got a copy of Inkling Small handy I’d be interested to know how you get on with these two requests.
 
 > Tulung gawekna pesen kanggo **kanca cedhakku** yen aku wis mangan.
@@ -13,10 +110,6 @@ Inkling very kindly addresses my grandparent as *Simbah* and then carries on as 
 I’d be quite happy to put “please use polite Javanese” at the end of my request if I thought I stood much chance of persuading everybody else who downloads Inkling to do likewise.
 
 What I’ve done instead is [put up a copy of Inkling](https://huggingface.co/thoristhor/inkling-small-javanese-wsm) with six rows of weights changed. WSM is what I used to [edit those rows in Python](https://rikiyat.github.io/blog/weight-space-programming/), try both messages and undo the edits I didn’t want.
-
-[Install WSM](#install-wsm) · [Explore the CLI](#command-line-workflows) · [Try a tiny model](#modify-weights-with-python) · [Copy an agent prompt](#use-wsm-with-a-coding-agent)
-
-## What we tried on Inkling Small
 
 For “I’ve eaten” I’d say *aku wis mangan* to my friend and *kulo sampun nedha* to my grandparent. I don’t particularly mind which of *Simbah* and *Mbah* I get.
 
@@ -47,29 +140,6 @@ I’m rather fond of the [record of the last edit](examples/inkling/traces/meal.
 | With CUDA | [Replay the checkpoint](docs/inkling.md#reproduce-the-grandparent-reply) |
 | Without a GPU | [Experiment log](docs/experiments.md) and six saved traces |
 | What went wrong | [100 attention edits](examples/inkling/traces/search.csv) scored nothing for Krama. A [spelling trial](examples/inkling/traces/spelling.json) changed too much. |
-
-## Install WSM
-
-### PyPI, in a Python 3.12+ virtual environment
-
-```sh
-pip install wsm==0.1.1
-wsm --help
-```
-
-### From the repository root
-
-```sh
-uv venv --python 3.12 .venv
-. .venv/bin/activate
-uv pip install -e packages/python
-wsm --help
-```
-
-| Install | Requirements |
-| --- | --- |
-| Base | No third-party runtime dependencies |
-| [Saving checkpoints](docs/coding.md#checkpoint-requirements) | Linux, libc with `renameat2` and an output filesystem with `RENAME_NOREPLACE` |
 
 ## Command-line workflows
 
@@ -113,6 +183,19 @@ I’ve included two questions about mangoes. *Mangga* means mango in Indonesian.
 | `history`, then `use SESSION/ATTEMPT` | Reopen an edit by ID. Use `use original` to return to the starting weights. |
 
 **Editing scripts run with your permissions.**
+
+## Work from a checkout
+
+The rest of this page uses files from this repository. Clone it and install from its root.
+
+```sh
+git clone https://github.com/thoriqakbar0/wsm.git
+cd wsm
+uv venv --python 3.12 .venv
+. .venv/bin/activate
+uv pip install -e packages/python
+wsm --help
+```
 
 ## Trace a word in Python
 
@@ -206,62 +289,6 @@ I’d have been quite happy with “Monggo dhahar, Pak.” It’s the “Wait, I
 | A previous edit | Reopen the same model and history (normally `.wsm/history`). Pick an ID from `history`, then `use SESSION/ATTEMPT`. |
 | Meaning, register and naturalness | A local judge. Without one all three go unassessed. |
 | Judge discovery, traces, named checkpoints and older sessions | [Inkling guide](packages/python/README.md#inkling-small) |
-
-## Modify weights with Python
-
-There’s a fairly easy way of passing the second assertion at the end of this example. Leave the weights alone. Hence the first assertion.
-
-| Requirement | Details |
-| --- | --- |
-| Platform | Linux with `renameat2(RENAME_NOREPLACE)` on the output filesystem |
-| Model | A tiny random GPT-2 and tokenizer generated locally. No downloads or cloud services after installing the editing extra. |
-
-```sh
-uv pip install -e 'packages/python[editing]'
-```
-
-### Make the fixture from the repository root
-
-```sh
-mkdir -p runs
-demo_dir=$(mktemp -d runs/sdk-demo.XXXXXX)
-python scripts/benchmark_fixture.py --output "$demo_dir/fixture"
-```
-
-### In the same shell, evaluate, scale one tensor, save and reload
-
-```sh
-python - "$demo_dir" <<'PYTHON'
-import json
-from pathlib import Path
-import sys
-
-from wsm import WeightModel
-
-demo = Path(sys.argv[1])
-fixture = demo / "fixture"
-cases = json.loads((fixture / "public.json").read_text())
-model = WeightModel.load(fixture / "model")
-before = model.evaluate(cases)
-tensor = "transformer.ln_f.weight"
-original = model.weights[tensor].clone()
-model.weights[tensor].mul_(0.95)
-after = model.evaluate(cases)
-checkpoint = demo / "checkpoint"
-model.save(checkpoint)
-reloaded = WeightModel.load(checkpoint)
-assert not reloaded.weights[tensor].equal(original)
-assert reloaded.weights[tensor].equal(model.weights[tensor])
-print({"baseline": before, "candidate": after, "checkpoint": str(checkpoint)})
-PYTHON
-```
-
-| Output | Meaning |
-| --- | --- |
-| `baseline`, `candidate` | Target-token negative log likelihood before and after the change. These are measurements on a random fixture. |
-| `checkpoint` | Directory I reloaded for the two assertions. |
-
-**Only run trusted Python.** Editing files run with [your permissions](docs/coding.md#python-execution-permissions), without a sandbox. See [Modify weights with Python](docs/coding.md) for the API and Modal example.
 
 ## Use WSM with a coding agent
 
